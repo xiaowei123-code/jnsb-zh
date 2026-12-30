@@ -1,0 +1,211 @@
+//  Sources.m - see Sources.h.
+#import "Sources.h"
+#import "Prefs.h"
+#import "Bridge.h"
+#import "Script.h"
+#import <CommonCrypto/CommonDigest.h>
+
+NSString *const SourcesChanged = @"SourcesChanged";
+NSString *const kDefaultSourceURL = @"jinsb://default";
+static const NSUInteger kMaxIndex = 8 * 1024 * 1024, kMaxPackage = 2 * 1024 * 1024;
+
+static NSString *folder(NSString *name) {
+    NSString *base = [NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, YES).firstObject stringByAppendingPathComponent:@"sources"];
+    NSString *path = name ? [base stringByAppendingPathComponent:name] : base;
+    [NSFileManager.defaultManager createDirectoryAtPath:path withIntermediateDirectories:YES attributes:nil error:nil];
+    return path;
+}
+static NSString *sha256(NSData *d) {
+    unsigned char h[CC_SHA256_DIGEST_LENGTH]; CC_SHA256(d.bytes, (CC_LONG)d.length, h); NSMutableString *s = [NSMutableString string];
+    for (int i = 0; i < CC_SHA256_DIGEST_LENGTH; i++) [s appendFormat:@"%02x", h[i]]; return s;
+}
+static NSString *text(id v) { return [v isKindOfClass:NSString.class] ? v : [v isKindOfClass:NSNumber.class] ? [v stringValue] : nil; }
+// A package identifier names files and defaults keys: letters, digits, ".", "-", "_" only.
+static BOOL valid_id(NSString *s) {
+    if (!s.length || s.length > 100 || [s hasPrefix:@"."]) return NO;
+    return [s rangeOfCharacterFromSet:[NSCharacterSet characterSetWithCharactersInString:@"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-_"].invertedSet].location == NSNotFound;
+}
+static void changed(void) { dispatch_async(dispatch_get_main_queue(), ^{ [NSNotificationCenter.defaultCenter postNotificationName:SourcesChanged object:nil]; }); }
+
+// ---------------- the list of sources ----------------
+static NSMutableArray<NSMutableDictionary *> *gSources; static NSObject *gLock;
+static NSURL *index_url(NSString *url) {
+    NSURL *u = [NSURL URLWithString:url]; if (!u) return nil;
+    return [u.pathExtension.lowercaseString isEqualToString:@"json"] ? u : [u URLByAppendingPathComponent:@"repo.json"];
+}
+static NSString *cache_path(NSString *url) { return [folder(@"index") stringByAppendingPathComponent:[sha256([url dataUsingEncoding:NSUTF8StringEncoding]) stringByAppendingString:@".json"]]; }
+// What a fetched repo.json gives a source record. NO = not a source.
+static BOOL apply_index(NSMutableDictionary *source, NSData *data) {
+    NSDictionary *j = data ? [NSJSONSerialization JSONObjectWithData:data options:0 error:nil] : nil;
+    if (![j isKindOfClass:NSDictionary.class] || ![j[@"packages"] isKindOfClass:NSArray.class]) return NO;
+    NSMutableArray *packages = [NSMutableArray array];
+    for (NSDictionary *p in j[@"packages"]) {
+        if (![p isKindOfClass:NSDictionary.class] || !valid_id(text(p[@"id"])) || !text(p[@"version"])) continue;
+        NSMutableDictionary *m = [p mutableCopy]; m[@"source"] = source[@"url"]; m[@"name"] = text(p[@"name"]) ?: p[@"id"]; m[@"version"] = text(p[@"version"]);
+        [packages addObject:m];
+    }
+    source[@"name"] = text(j[@"name"]) ?: source[@"url"]; source[@"description"] = text(j[@"description"]) ?: @"";
+    if (text(j[@"icon"])) source[@"icon"] = j[@"icon"]; if (text(j[@"iconData"])) source[@"iconData"] = j[@"iconData"];
+    source[@"packages"] = packages;
+    return YES;
+}
+static void save_list(void) {
+    NSMutableArray *urls = [NSMutableArray array]; @synchronized (gLock) { for (NSDictionary *s in gSources) if (![s[@"url"] isEqualToString:kDefaultSourceURL]) [urls addObject:s[@"url"]]; }
+    [NSUserDefaults.standardUserDefaults setObject:urls forKey:@"sources"];
+}
+static void load(void) {
+    static dispatch_once_t once; dispatch_once(&once, ^{
+        gLock = [NSObject new]; gSources = [NSMutableArray array];
+        NSMutableDictionary *own = [@{ @"url": kDefaultSourceURL, @"name": @"jinsb", @"packages": @[] } mutableCopy];
+        apply_index(own, [NSData dataWithContentsOfFile:[NSBundle.mainBundle pathForResource:@"default_source" ofType:@"json"] ?: @""]);
+        [gSources addObject:own];
+        for (NSString *url in [NSUserDefaults.standardUserDefaults arrayForKey:@"sources"]) {
+            if (![url isKindOfClass:NSString.class]) continue;
+            NSMutableDictionary *s = [@{ @"url": url, @"name": url, @"packages": @[] } mutableCopy];
+            apply_index(s, [NSData dataWithContentsOfFile:cache_path(url)]);        // what the last fetch gave
+            [gSources addObject:s];
+        }
+    });
+}
+NSArray<NSDictionary *> *sources_all(void) {
+    load(); @synchronized (gLock) { NSMutableArray *a = [NSMutableArray array]; for (NSDictionary *s in gSources) [a addObject:[s copy]]; return a; }
+}
+
+static NSURLSession *session(void) {
+    static NSURLSession *s; static dispatch_once_t once;
+    dispatch_once(&once, ^{ NSURLSessionConfiguration *c = [NSURLSessionConfiguration ephemeralSessionConfiguration]; c.timeoutIntervalForRequest = 20; c.requestCachePolicy = NSURLRequestReloadIgnoringLocalCacheData; s = [NSURLSession sessionWithConfiguration:c]; });
+    return s;
+}
+static void get(NSURL *url, NSUInteger limit, void (^done)(NSData *data, NSString *error)) {
+    if (!url || !([url.scheme isEqualToString:@"https"] || [url.scheme isEqualToString:@"http"])) { done(nil, @"不是有效的网址"); return; }
+    [[session() dataTaskWithURL:url completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
+        NSInteger code = [response isKindOfClass:NSHTTPURLResponse.class] ? ((NSHTTPURLResponse *)response).statusCode : 0;
+        if (error) done(nil, error.localizedDescription);
+        else if (code != 200) done(nil, [NSString stringWithFormat:@"服务器返回了 %ld", (long)code]);
+        else if (data.length > limit) done(nil, @"文件过大");
+        else done(data, nil);
+    }] resume];
+}
+static void fetch(NSString *url, void (^done)(void)) {
+    if ([url isEqualToString:kDefaultSourceURL]) { if (done) done(); return; }
+    get(index_url(url), kMaxIndex, ^(NSData *data, NSString *error) {
+        @synchronized (gLock) {
+            for (NSMutableDictionary *s in gSources) { if (![s[@"url"] isEqualToString:url]) continue;
+                if (data && apply_index(s, data)) { [s removeObjectForKey:@"error"]; s[@"fetched"] = NSDate.date; [data writeToFile:cache_path(url) atomically:YES]; }
+                else s[@"error"] = error ?: @"这不是有效的插件源（没有包含 packages 的 repo.json）"; }
+        }
+        changed(); if (done) done();
+    });
+}
+NSString *sources_add(NSString *url) {
+    load(); url = [url stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+    if (url.length && ![url containsString:@"://"]) url = [@"https://" stringByAppendingString:url];
+    NSURL *u = [NSURL URLWithString:url];
+    if (!u.host.length || !([u.scheme isEqualToString:@"https"] || [u.scheme isEqualToString:@"http"])) return @"这不是有效的网址。";
+    @synchronized (gLock) { for (NSDictionary *s in gSources) if ([s[@"url"] isEqualToString:url]) return @"该插件源已在列表中。";
+        [gSources addObject:[@{ @"url": url, @"name": u.host, @"packages": @[] } mutableCopy]]; }
+    save_list(); changed(); fetch(url, nil);
+    return nil;
+}
+void sources_remove(NSString *url) {
+    load(); if ([url isEqualToString:kDefaultSourceURL]) return;
+    @synchronized (gLock) { for (NSMutableDictionary *s in [gSources copy]) if ([s[@"url"] isEqualToString:url]) [gSources removeObject:s]; }
+    [NSFileManager.defaultManager removeItemAtPath:cache_path(url) error:nil]; save_list(); changed();
+}
+void sources_refresh(void (^done)(void)) {
+    load(); NSArray *all = sources_all(); dispatch_group_t g = dispatch_group_create();
+    for (NSDictionary *s in all) { dispatch_group_enter(g); fetch(s[@"url"], ^{ dispatch_group_leave(g); }); }
+    dispatch_group_notify(g, dispatch_get_main_queue(), ^{ if (done) done(); });
+}
+
+// ---------------- installed packages ----------------
+static NSString *installed_path(NSString *identifier) { return [folder(@"installed") stringByAppendingPathComponent:[identifier stringByAppendingString:@".json"]]; }
+NSDictionary *sources_installed_package(NSString *identifier) {
+    if (!valid_id(identifier)) return nil;
+    NSData *d = [NSData dataWithContentsOfFile:installed_path(identifier)]; NSDictionary *p = d ? [NSJSONSerialization JSONObjectWithData:d options:0 error:nil] : nil;
+    return [p isKindOfClass:NSDictionary.class] && [text(p[@"id"]) isEqualToString:identifier] && text(p[@"script"]) ? p : nil;
+}
+NSArray<NSDictionary *> *sources_installed(void) {
+    NSMutableArray *a = [NSMutableArray array];
+    for (NSString *file in [[NSFileManager.defaultManager contentsOfDirectoryAtPath:folder(@"installed") error:nil] sortedArrayUsingSelector:@selector(caseInsensitiveCompare:)]) {
+        NSDictionary *p = [file hasSuffix:@".json"] ? sources_installed_package(file.stringByDeletingPathExtension) : nil; if (p) [a addObject:p]; }
+    return [a sortedArrayUsingComparator:^NSComparisonResult(NSDictionary *x, NSDictionary *y) { return [text(x[@"name"]) ?: x[@"id"] caseInsensitiveCompare:text(y[@"name"]) ?: y[@"id"]]; }];
+}
+NSComparisonResult sources_compare_versions(NSString *a, NSString *b) { return [a ?: @"" compare:b ?: @"" options:NSNumericSearch]; }
+NSDictionary *sources_available_package(NSString *identifier) {
+    NSDictionary *best = nil;
+    for (NSDictionary *s in sources_all()) for (NSDictionary *p in s[@"packages"])
+        if ([p[@"id"] isEqualToString:identifier] && (!best || sources_compare_versions(p[@"version"], best[@"version"]) == NSOrderedDescending)) best = p;
+    return best;
+}
+void sources_install(NSDictionary *package, void (^done)(NSString *error)) {
+    NSString *identifier = text(package[@"id"]); void (^finish)(NSString *) = ^(NSString *error) { changed(); dispatch_async(dispatch_get_main_queue(), ^{ if (done) done(error); }); };
+    if (!valid_id(identifier)) { finish(@"该软件包没有可用的标识符。"); return; }
+    void (^store)(NSDictionary *) = ^(NSDictionary *file) {
+        if (![file isKindOfClass:NSDictionary.class] || !text(file[@"script"]).length) { finish(@"该软件包没有脚本。"); return; }
+        if (text(file[@"id"]) && ![text(file[@"id"]) isEqualToString:identifier]) { finish(@"该软件包文件属于另一个插件。"); return; }
+        NSMutableDictionary *m = [package mutableCopy]; [m addEntriesFromDictionary:file]; m[@"id"] = identifier; m[@"installed"] = @(NSDate.date.timeIntervalSince1970);
+        // the icon stays with the package, so that it shows without its source
+        NSData *json = [NSJSONSerialization dataWithJSONObject:m options:0 error:nil];
+        if (!json || ![json writeToFile:installed_path(identifier) atomically:YES]) { finish(@"无法保存该软件包。"); return; }
+        rl_tweak_set(identifier, YES); rl_log(@"[SOURCES] installed %@ %@", identifier, m[@"version"]);
+        if (g_rl_ready) dispatch_async(rl_tweak_queue(), ^{ if (!script_is_running(identifier)) script_start(identifier); });
+        finish(nil);
+    };
+    if (text(package[@"script"]).length) { store(package); return; }
+    NSString *file = text(package[@"file"]), *source = text(package[@"source"]); NSURL *base = index_url(source);
+    NSURL *url = file && base ? [NSURL URLWithString:file relativeToURL:base] : nil;
+    if (!url) { finish(@"该插件源未说明软件包的位置。"); return; }
+    get(url.absoluteURL, kMaxPackage, ^(NSData *data, NSString *error) {
+        if (!data) { finish([NSString stringWithFormat:@"无法下载该软件包：%@。", error]); return; }
+        NSString *want = text(package[@"sha256"]).lowercaseString;
+        if (want.length && ![want isEqualToString:sha256(data)]) { finish(@"下载的软件包与插件源所列不一致（校验和不匹配）。"); return; }
+        store([NSJSONSerialization JSONObjectWithData:data options:0 error:nil]);
+    });
+}
+void sources_uninstall(NSString *identifier) {
+    if (!valid_id(identifier)) return;
+    script_set_active(identifier, NO);
+    [NSFileManager.defaultManager removeItemAtPath:installed_path(identifier) error:nil];
+    rl_log(@"[SOURCES] removed %@", identifier); changed();
+}
+
+// ---------------- icons ----------------
+void sources_icon(NSDictionary *item, void (^done)(UIImage *)) {
+    static NSCache *cache; static dispatch_once_t once; dispatch_once(&once, ^{ cache = [NSCache new]; });
+    NSString *inl = text(item[@"iconData"]), *icon = text(item[@"icon"]), *source = text(item[@"source"]) ?: text(item[@"url"]);
+    NSString *key = inl.length ? sha256([inl dataUsingEncoding:NSUTF8StringEncoding]) : [NSString stringWithFormat:@"%@|%@", source, icon];
+    UIImage *hit = [cache objectForKey:key]; if (hit) { done(hit); return; }
+    void (^give)(NSData *) = ^(NSData *d) { UIImage *image = d.length && d.length < 4 * 1024 * 1024 ? [UIImage imageWithData:d] : nil; if (image) [cache setObject:image forKey:key];
+        dispatch_async(dispatch_get_main_queue(), ^{ done(image); }); };
+    if (inl.length) { give([[NSData alloc] initWithBase64EncodedString:inl options:NSDataBase64DecodingIgnoreUnknownCharacters]); return; }
+    NSURL *base = source ? index_url(source) : nil, *url = icon.length && base ? [NSURL URLWithString:icon relativeToURL:base] : nil;
+    if (!url) { done(nil); return; }
+    get(url.absoluteURL, 4 * 1024 * 1024, ^(NSData *data, NSString *error) { give(data); });
+}
+
+// ---------------- settings ----------------
+NSArray<NSDictionary *> *sources_prefs_schema(NSString *identifier) {
+    NSArray *rows = sources_installed_package(identifier)[@"prefs"]; if (![rows isKindOfClass:NSArray.class] || !rows.count) return nil;
+    NSDictionary *kinds = @{ @"switch": @(PrefSwitch), @"slider": @(PrefSlider), @"text": @(PrefText), @"choice": @(PrefChoice), @"note": @(PrefNote) };
+    NSMutableArray *out = [NSMutableArray array];
+    for (NSDictionary *r in rows) {
+        if (![r isKindOfClass:NSDictionary.class]) continue;
+        NSNumber *kind = kinds[text(r[@"kind"]) ?: @""]; NSString *title = text(r[@"title"]) ?: text(r[@"key"]); if (!kind || !title) continue;
+        NSMutableDictionary *m = [@{ @"key": text(r[@"key"]) ?: @"", @"title": title, @"kind": kind } mutableCopy];
+        if (kind.integerValue != PrefNote && ![m[@"key"] length]) continue;
+        id def = r[@"default"];
+        switch ((PrefKind)kind.integerValue) {
+            case PrefSwitch: m[@"default"] = @([def respondsToSelector:@selector(boolValue)] && [def boolValue]); break;
+            case PrefSlider: { double lo = [r[@"min"] respondsToSelector:@selector(doubleValue)] ? [r[@"min"] doubleValue] : 0, hi = [r[@"max"] respondsToSelector:@selector(doubleValue)] ? [r[@"max"] doubleValue] : 1;
+                if (hi <= lo) continue; double step = [r[@"step"] respondsToSelector:@selector(doubleValue)] ? [r[@"step"] doubleValue] : 0; if (step <= 0) step = (hi - lo) / 100;
+                double d = [def respondsToSelector:@selector(doubleValue)] ? [def doubleValue] : lo; m[@"min"] = @(lo); m[@"max"] = @(hi); m[@"step"] = @(step); m[@"default"] = @(MIN(hi, MAX(lo, d))); break; }
+            case PrefText: m[@"default"] = text(def) ?: @""; break;
+            case PrefChoice: { NSMutableArray *options = [NSMutableArray array]; if ([r[@"options"] isKindOfClass:NSArray.class]) for (id o in r[@"options"]) if (text(o)) [options addObject:text(o)];
+                if (!options.count) continue; m[@"options"] = options; m[@"default"] = text(def) && [options containsObject:text(def)] ? text(def) : options[0]; break; }
+            case PrefNote: m[@"default"] = @""; break;
+        }
+        [out addObject:m];
+    }
+    return out.count ? out : nil;
+}
