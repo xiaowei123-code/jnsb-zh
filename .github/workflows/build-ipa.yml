@@ -1,0 +1,14 @@
+name: Build unsigned IPA
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch upstream and apply Chinese overlay
+        run: |
+          git clone --depth 1 https://github.com/34306/jinsb.git upstream
+          cp -R zh/. upstream/
