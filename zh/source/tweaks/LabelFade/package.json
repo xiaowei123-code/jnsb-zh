@@ -1,0 +1,12 @@
+{
+  "id": "com.34306.labelfade",
+  "name": "LabelFade",
+  "version": "1.0",
+  "author": "34306",
+  "section": "主屏幕",
+  "description": "淡化主屏幕图标下方的名称，直至隐藏。",
+  "prefs": [
+    { "key": "opacity", "title": "标签不透明度 (%)", "kind": "slider", "default": 0, "min": 0, "max": 100, "step": 5 },
+    { "kind": "note", "title": "设为 0 可隐藏名称。" }
+  ]
+}
