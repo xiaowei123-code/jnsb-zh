@@ -1,0 +1,22 @@
+{
+  "id": "com.34306.cleardock",
+  "name": "ClearDock",
+  "version": "1.0",
+  "author": "34306",
+  "section": "Dock",
+  "description": "移除 Dock 背后的玻璃效果，让图标直接站在壁纸上。",
+  "prefs": [
+    {
+      "key": "background",
+      "title": "隐藏背景",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "shadow",
+      "title": "隐藏阴影",
+      "kind": "switch",
+      "default": true
+    }
+  ]
+}
