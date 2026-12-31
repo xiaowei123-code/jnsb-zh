@@ -1,0 +1,43 @@
+{
+ "app": "com.ss.iphone.ugc.Aweme",
+ "author": "Muse",
+ "description": "给抖音底部标签栏和顶部栏加液态玻璃效果：半透明毛玻璃、圆角、描边高光。",
+ "id": "com.douyinlite.glass",
+ "name": "抖音液态玻璃",
+ "prefs": [
+  {
+   "default": true,
+   "key": "glass",
+   "kind": "switch",
+   "title": "液态玻璃总开关"
+  },
+  {
+   "default": true,
+   "key": "bottom",
+   "kind": "switch",
+   "title": "底栏玻璃"
+  },
+  {
+   "default": true,
+   "key": "top",
+   "kind": "switch",
+   "title": "顶栏玻璃"
+  },
+  {
+   "default": 22,
+   "key": "radius",
+   "kind": "slider",
+   "max": 32,
+   "min": 0,
+   "step": 1,
+   "title": "圆角大小"
+  },
+  {
+   "kind": "note",
+   "title": "未经真机验证；抖音自有底栏类名可能对不上，看日志里哪些视图命中。关掉开关或关抖音即恢复。不做去水印、不绕会员。"
+  }
+ ],
+ "script": "// 抖音液态玻璃 - runs in the Douyin app (\"app\": \"com.ss.iphone.ugc.Aweme\").\n// 策略：定时扫描底栏/顶栏候选视图，插入 UIVisualEffectView 毛玻璃层（tag 标记防重复），\n// 加圆角 + 半透明白描边 + 柔和阴影，模拟液态玻璃。类不存在安全跳过并 log。\n// 关开关时移除玻璃层恢复原样。不做去水印、不绕付费/会员。\n\nconst TAG = 987001;\nconst on = () => pref(\"glass\") !== false;\nconst radius = () => {\n  const r = Number(pref(\"radius\"));\n  return isNaN(r) ? 22 : Math.max(0, Math.min(32, r));\n};\n\n// 候选类：系统类打底，抖音自有类存在才处理\nconst bottomClasses = [\"UITabBar\", \"AWEMainTabBar\", \"AWETabBar\", \"AWETabBarView\",\n  \"AWEMainTabBarView\", \"BDTabBar\", \"AWETabbar\"];\nconst topClasses = [\"UINavigationBar\", \"AWENavigationBar\", \"AWETopBar\",\n  \"AWENavigationBarView\", \"AWEFeedNavigationBar\"];\n\nlet loggedMiss = {};\nfunction noteMiss(name) {\n  if (!loggedMiss[name]) { loggedMiss[name] = 1; log(\"class not found, skipped: \" + name); }\n}\n\nfunction whiteColor(alpha) {\n  return cls(\"UIColor\").colorWithRed_green_blue_alpha_(1, 1, 1, alpha);\n}\n\nfunction applyGlass(v, label) {\n  try {\n    const b = v.bounds(); // [x, y, w, h]\n    if (!b || b[2] < 80 || b[3] < 24 || b[3] > 160) return 0;\n    let blur = null;\n    try { blur = v.viewWithTag_(TAG); } catch (e) { blur = null; }\n    if (!blur) {\n      // UIBlurEffectStyle 15 = systemUltraThinMaterial（跟随深浅色）\n      const effect = cls(\"UIBlurEffect\").effectWithStyle_(15);\n      blur = cls(\"UIVisualEffectView\").alloc().initWithEffect_(effect);\n      blur.setTag_(TAG);\n      blur.setUserInteractionEnabled_(0);\n      blur.setAutoresizingMask_(18); // flexible width + height\n      v.insertSubview_atIndex_(blur, 0);\n      log(\"glass applied: \" + label + \" frame=\" + JSON.stringify(v.frame()));\n    }\n    blur.setFrame_([0, 0, b[2], b[3]]);\n    const bl = blur.layer();\n    bl.setCornerRadius_(radius());\n    bl.setMasksToBounds_(1);\n    // 容器本身透明，描边高光 + 阴影\n    try { v.setBackgroundColor_(cls(\"UIColor\").clearColor()); } catch (e) {}\n    const l = v.layer();\n    l.setCornerRadius_(radius());\n    l.setBorderWidth_(0.5);\n    l.setBorderColor_(whiteColor(0.35).CGColor());\n    l.setShadowColor_(cls(\"UIColor\").blackColor().CGColor());\n    l.setShadowOpacity_(0.18);\n    l.setShadowRadius_(12);\n    l.setShadowOffset_([0, -2]);\n    l.setMasksToBounds_(0);\n    return 1;\n  } catch (e) {\n    log(\"glass failed \" + label + \": \" + e);\n    return 0;\n  }\n}\n\nfunction removeGlass(v) {\n  try {\n    const blur = v.viewWithTag_(TAG);\n    if (blur) { blur.removeFromSuperview(); log(\"glass removed\"); }\n    const l = v.layer();\n    l.setBorderWidth_(0);\n    l.setShadowOpacity_(0);\n    l.setCornerRadius_(0);\n  } catch (e) { /* 忽略单个视图 */ }\n}\n\nfunction sweepClasses(names, enabled, apply) {\n  let hit = 0;\n  for (const name of names) {\n    if (!cls(name)) { noteMiss(name); continue; }\n    let list = [];\n    try { list = views(name); } catch (e) { continue; }\n    for (const v of list) {\n      hit += apply && enabled ? applyGlass(v, name) : (removeGlass(v), 0);\n    }\n  }\n  return hit;\n}\n\nlet lastHit = -1;\nfunction sweep() {\n  const apply = on();\n  let hit = 0;\n  hit += sweepClasses(bottomClasses, pref(\"bottom\") !== false, apply);\n  hit += sweepClasses(topClasses, pref(\"top\") !== false, apply);\n  if (hit !== lastHit) {\n    lastHit = hit;\n    log(\"glass sweep: \" + hit + \" bar(s) glassed\");\n    if (apply && hit === 0) log(\"WARNING: no tab/nav bar matched yet, will keep scanning\");\n  }\n}\n\nsweep();\nevery(2, sweep);\nonPrefs(sweep);\nonSwitch(s => { log(\"glass switched \" + (s ? \"on\" : \"off\")); sweep(); });\nlog(\"抖音液态玻璃 loaded\");\n",
+ "section": "Apps",
+ "version": "1.0"
+}

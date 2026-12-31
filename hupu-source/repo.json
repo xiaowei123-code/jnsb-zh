@@ -1,6 +1,6 @@
 {
  "name": "Hupu Lite Source",
- "description": "jinsb 插件源：虎扑去广告、抖音净化、桌面去小红点。",
+ "description": "jinsb 插件源：虎扑去广告、抖音净化、抖音液态玻璃、桌面去小红点。",
  "packages": [
   {
    "id": "com.hupulite.noads",
@@ -33,6 +33,17 @@
    "section": "Home Screen",
    "file": "packages/com.nobadge.clean-1.0.json",
    "sha256": "cf61b119cd41bde27044a2bfa19594693f7207c91447844abfd2fd8bd8afb23c"
+  },
+  {
+   "id": "com.douyinlite.glass",
+   "name": "抖音液态玻璃",
+   "version": "1.0",
+   "author": "Muse",
+   "description": "给抖音底部标签栏和顶部栏加液态玻璃效果：半透明毛玻璃、圆角、描边高光。",
+   "section": "Apps",
+   "app": "com.ss.iphone.ugc.Aweme",
+   "file": "packages/com.douyinlite.glass-1.0.json",
+   "sha256": "2feccfbea40dcbed22f702c108701b49d5ec10524bcef5004477615ca23ec091"
   }
  ]
 }
