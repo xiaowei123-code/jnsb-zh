@@ -1,6 +1,6 @@
 {
  "name": "Hupu Lite Source",
- "description": "jinsb 2.0 应用注入插件源：虎扑去广告、抖音净化。",
+ "description": "jinsb 插件源：虎扑去广告、抖音净化、桌面去小红点。",
  "packages": [
   {
    "id": "com.hupulite.noads",
@@ -23,6 +23,16 @@
    "app": "com.ss.iphone.ugc.Aweme",
    "file": "packages/com.douyinlite.clean-1.0.json",
    "sha256": "5a2899e4b86717223a09c23bb4ac90c72b9db206e2d6b8563ddfbf947b55134e"
+  },
+  {
+   "id": "com.nobadge.clean",
+   "name": "去小红点",
+   "version": "1.0",
+   "author": "Muse",
+   "description": "隐藏主屏幕和 Dock 图标右上角的未读小红点（badge）。",
+   "section": "Home Screen",
+   "file": "packages/com.nobadge.clean-1.0.json",
+   "sha256": "cf61b119cd41bde27044a2bfa19594693f7207c91447844abfd2fd8bd8afb23c"
   }
  ]
 }

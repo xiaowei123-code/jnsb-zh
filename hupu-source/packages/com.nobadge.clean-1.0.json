@@ -1,0 +1,21 @@
+{
+ "author": "Muse",
+ "description": "隐藏主屏幕和 Dock 图标右上角的未读小红点（badge）。",
+ "id": "com.nobadge.clean",
+ "name": "去小红点",
+ "prefs": [
+  {
+   "default": true,
+   "key": "enabled",
+   "kind": "switch",
+   "title": "隐藏小红点"
+  },
+  {
+   "kind": "note",
+   "title": "只隐藏图标角标，不影响通知本身；关掉开关后角标恢复。未经真机验证。"
+  }
+ ],
+ "script": "// 去小红点 - runs in SpringBoard (no \"app\" field in package.json).\n// 策略：hook SBIconBadgeView 的 alpha/setAlpha:（Atria 同款做法），开启时强制透明；\n// 再定时扫描已上屏的 badge 视图兜底隐藏。类不存在时安全跳过并 log。\n\nlet on = true;\nconst hide = () => on && pref(\"enabled\") !== false;\nlet hooked = 0, missed = [];\n\nfunction tryHook(clsName, selector, fn) {\n  try {\n    if (!cls(clsName)) { missed.push(clsName); return; }\n    hook(clsName, selector, fn);\n    hooked++;\n    log(\"hooked \" + clsName + \" \" + selector);\n  } catch (e) { log(\"hook failed \" + clsName + \" \" + selector + \": \" + e); }\n}\n\n// 主力：badge 视图一律透明（SpringBoard 显示角标时会把 alpha 设回 1，这里拦下）\ntryHook(\"SBIconBadgeView\", \"setAlpha:\", (self, orig, alpha) => {\n  orig(hide() ? 0 : alpha);\n});\ntryHook(\"SBIconBadgeView\", \"alpha\", (self, orig) => {\n  return hide() ? 0 : orig();\n});\n// 候选：图标视图的角标开关（存在才 hook）\ntryHook(\"SBIconView\", \"setShowsBadges:\", (self, orig, shows) => {\n  orig(hide() ? 0 : shows);\n});\n\n// 兜底：扫描已上屏的 badge 视图；关闭时恢复\nfunction apply() {\n  try {\n    for (const badge of views(\"SBIconBadgeView\")) {\n      try {\n        whenGone(badge, \"setHidden:\", 0);\n        if (hide()) { badge.setHidden_(1); badge.setAlpha_(0); }\n        else { badge.setHidden_(0); badge.setAlpha_(1); }\n      } catch (e) { /* 单个视图失败忽略 */ }\n    }\n  } catch (e) { log(\"badge sweep failed: \" + e); }\n}\napply();\nonPrefs(apply);\nonSwitch(state => { on = state; apply(); });\nevery(5, apply); // 新出现的图标（翻页、文件夹、Dock）\n\nlog(\"去小红点 ready: \" + hooked + \" hooks active\");\nif (!hooked) log(\"WARNING: SBIconBadgeView 未命中，类名可能变了，请把日志发回排查。缺失类: \" + missed.join(\", \"));\n",
+ "section": "Home Screen",
+ "version": "1.0"
+}
