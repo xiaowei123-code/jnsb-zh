@@ -1,0 +1,40 @@
+{
+ "app": "com.ss.iphone.ugc.Aweme",
+ "author": "Muse",
+ "description": "隐藏顶部直播/商城/同城等入口，拦截开屏广告加载，隐藏信息流广告视图。",
+ "id": "com.douyinlite.clean",
+ "name": "抖音净化",
+ "prefs": [
+  {
+   "default": true,
+   "key": "clean",
+   "kind": "switch",
+   "title": "净化总开关"
+  },
+  {
+   "default": true,
+   "key": "splash",
+   "kind": "switch",
+   "title": "去开屏广告"
+  },
+  {
+   "default": true,
+   "key": "topbar",
+   "kind": "switch",
+   "title": "隐藏顶部入口（直播/商城/同城）"
+  },
+  {
+   "default": true,
+   "key": "feedads",
+   "kind": "switch",
+   "title": "隐藏信息流广告视图"
+  },
+  {
+   "kind": "note",
+   "title": "未经真机验证；抖音更新后类名可能失效，看日志里哪些 hook/视图命中。不做去水印、不绕会员。"
+  }
+ ],
+ "section": "Apps",
+ "version": "1.0",
+ "script": "// 抖音净化 - runs in the Douyin app (\"app\": \"com.ss.iphone.ugc.Aweme\" in package.json).\n// 策略：拦截开屏广告 SDK 加载入口（不调用 orig）；定时扫描隐藏顶部入口标签与广告视图。\n// 类不存在时安全跳过并 log，方便对照抖音当前版本排查。不做去水印、不绕付费/会员。\n\nconst on = () => pref(\"clean\") !== false;\nlet hooked = 0, missed = [];\n\nfunction tryHook(clsName, selector, fn) {\n  try {\n    if (!cls(clsName)) { missed.push(clsName); return; }\n    hook(clsName, selector, fn);\n    hooked++;\n    log(\"hooked \" + clsName + \" \" + selector);\n  } catch (e) { log(\"hook failed \" + clsName + \" \" + selector + \": \" + e); }\n}\nconst swallow = key => (self, orig, ...args) => {\n  if (!on() || pref(key) === false) return orig(...args);\n  log(\"ad load blocked\");\n};\n\n// ---- 开屏广告（穿山甲 BU 为主，附其他常见 SDK 候选）----\ntryHook(\"BUSplashAdView\", \"loadAdData\", swallow(\"splash\"));\ntryHook(\"BUSplashAd\", \"loadAdData\", swallow(\"splash\"));\ntryHook(\"BUSplashAdView\", \"loadAdDataAndShowInWindow:\", swallow(\"splash\"));\ntryHook(\"GDTSplashAd\", \"loadAdAndShowInWindow:\", swallow(\"splash\"));\ntryHook(\"GDTSplashAd\", \"loadAdAndShowInWindow:withBottomView:skipView:\", swallow(\"splash\"));\ntryHook(\"BaiduMobAdSplash\", \"loadAndDisplayUsingKeyWindow:\", swallow(\"splash\"));\ntryHook(\"KsSplashAd\", \"loadAd\", swallow(\"splash\"));\n// 抖音自有开屏候选类（存在才 hook）\ntryHook(\"AWESplashAdManager\", \"loadSplashAd\", swallow(\"splash\"));\ntryHook(\"AWESplashManager\", \"showSplashAd\", swallow(\"splash\"));\ntryHook(\"BDASplashAdManager\", \"loadAd\", swallow(\"splash\"));\n\n// ---- 信息流广告加载候选 ----\ntryHook(\"BUNativeExpressAdManager\", \"loadAd:\", swallow(\"feedads\"));\ntryHook(\"BUNativeAd\", \"loadAdData\", swallow(\"feedads\"));\ntryHook(\"BUFullScreenVideoAd\", \"loadAdData\", swallow(\"feedads\"));\n\n// ---- 隐藏顶部入口：按标签文字匹配，只处理屏幕顶部区域，避免误伤内容区 ----\nconst topWords = [\"直播\", \"商城\", \"购物\", \"同城\", \"团购\", \"小说\", \"游戏\"];\nlet topHidden = 0;\nfunction hideTopEntries() {\n  if (!on() || pref(\"topbar\") === false) return;\n  try {\n    for (const v of views(\"UILabel\")) {\n      try {\n        const t = v.text();\n        if (!t || topWords.indexOf(String(t).trim()) < 0) continue;\n        const f = v.frame(); // [x, y, w, h]\n        if (!f || f[1] > 170) continue; // 只藏顶部栏\n        v.setHidden_(1); v.setAlpha_(0);\n        const sv = v.superview();\n        if (sv) { const sf = sv.frame(); if (sf && sf[3] < 80) { sv.setHidden_(1); sv.setAlpha_(0); } }\n        topHidden++;\n        log(\"hid top entry: \" + t);\n      } catch (e) { /* 单个标签失败忽略 */ }\n    }\n  } catch (e) { log(\"topbar sweep failed: \" + e); }\n}\n\n// ---- 兜底：隐藏已上屏的广告视图候选 ----\nconst adViews = [\"BUSplashAdView\", \"BUNativeExpressAdView\", \"BUAdView\",\n  \"GDTSplashAdView\", \"GDTNativeExpressAdView\", \"BaiduMobAdView\",\n  \"AWENativeAdView\", \"AWEFeedAdView\", \"AWESplashAdView\", \"BDAAdView\"];\nfunction sweepAds() {\n  if (!on() || pref(\"feedads\") === false) return;\n  for (const name of adViews) {\n    try {\n      for (const v of views(name)) { v.setHidden_(1); v.setAlpha_(0); }\n    } catch (e) { /* 类不存在忽略 */ }\n  }\n}\n\nfunction sweep() { hideTopEntries(); sweepAds(); }\nevery(2, sweep);\nsweep();\n\nlog(\"抖音净化 ready: \" + hooked + \" hooks active\");\nif (!hooked) log(\"WARNING: 没有任何广告类命中，抖音可能换了 SDK 或类名被混淆，请把日志发回排查。缺失类: \" + missed.join(\", \"));\n"
+}
