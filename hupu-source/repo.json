@@ -1,0 +1,17 @@
+{
+ "name": "Hupu Lite Source",
+ "description": "虎扑去广告插件源（适配 jinsb 2.0 应用注入）。",
+ "packages": [
+  {
+   "id": "com.hupulite.noads",
+   "name": "虎扑 Lite",
+   "version": "1.0",
+   "author": "Muse",
+   "description": "拦截开屏与信息流广告 SDK 的加载，并隐藏已出现的广告视图。",
+   "section": "Apps",
+   "app": "com.hupu.games.pro",
+   "file": "packages/com.hupulite.noads-1.0.json",
+   "sha256": "240a287a3b15e3943d42e4b3082299d89758a8922f2bc66fd1ff3f5485d9e8c4"
+  }
+ ]
+}
