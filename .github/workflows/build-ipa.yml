@@ -3,12 +3,31 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+    paths: ['.github/workflows/build-ipa.yml']
 jobs:
   build:
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: Fetch upstream and apply Chinese overlay
+      - name: Fetch jinsb PR 107 head
         run: |
-          git clone --depth 1 https://github.com/34306/jinsb.git upstream
-          cp -R zh/. upstream/
+          git clone https://github.com/ezzuldinSt/jinsb.git upstream
+          cd upstream
+          git checkout 6ecf393f6d464d0a327559f35b29df88c086235e
+          git log -1 --oneline
+      - name: Build unsigned arm64e IPA
+        run: |
+          cd upstream
+          python3 tools/make_source.py source --inline jinsb/default_source.json
+          if [ -f tools/make_stay.py ]; then python3 tools/make_stay.py; fi
+          xcodebuild -project jinsb.xcodeproj -scheme jinsb -configuration Debug -sdk iphoneos -derivedDataPath build ARCHS=arm64e ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+      - name: Package IPA
+        run: |
+          mkdir -p Payload
+          cp -R upstream/build/Build/Products/Debug-iphoneos/jinsb.app Payload/
+          file Payload/jinsb.app/jinsb || true
+          zip -r jinsb-pr107-unsigned.ipa Payload
+          ls -lh jinsb-pr107-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jinsb-pr107-unsigned-ipa
+          path: jinsb-pr107-unsigned.ipa
