@@ -14,16 +14,72 @@ jobs:
           cd upstream
           git checkout 6ecf393f6d464d0a327559f35b29df88c086235e
           git log -1 --oneline
+      - name: Select latest Xcode and create shared scheme
+        run: |
+          ls /Applications | grep -i xcode || true
+          LATEST=$(ls -d /Applications/Xcode*.app 2>/dev/null | sort -V | tail -1)
+          echo "Using $LATEST"
+          sudo xcode-select -s "$LATEST/Contents/Developer"
+          xcodebuild -version
+          mkdir -p upstream/jinsb.xcodeproj/xcshareddata/xcschemes
+          cat > upstream/jinsb.xcodeproj/xcshareddata/xcschemes/jinsb.xcscheme <<'EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <Scheme LastUpgradeVersion="1600" version="1.7">
+             <BuildAction parallelizeBuildables="YES" buildImplicitDependencies="YES">
+                <BuildActionEntries>
+                   <BuildActionEntry buildForTesting="YES" buildForRunning="YES" buildForProfiling="YES" buildForArchiving="YES" buildForAnalyzing="YES">
+                      <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="008B2D7130A22902003D012B" BuildableName="jinsb.app" BlueprintName="jinsb" ReferencedContainer="container:jinsb.xcodeproj"/>
+                   </BuildActionEntry>
+                </BuildActionEntries>
+             </BuildAction>
+             <LaunchAction buildConfiguration="Debug" selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier="Xcode.DebuggerFoundation.Launcher.LLDB" launchStyle="0" useCustomWorkingDirectory="NO" ignoresPersistentStateOnLaunch="NO" debugDocumentVersioning="YES" debugServiceExtension="internal" allowLocationSimulation="YES">
+                <BuildableProductRunnable runnableDebuggingMode="0">
+                   <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="008B2D7130A22902003D012B" BuildableName="jinsb.app" BlueprintName="jinsb" ReferencedContainer="container:jinsb.xcodeproj"/>
+                </BuildableProductRunnable>
+             </LaunchAction>
+             <ProfileAction buildConfiguration="Release" shouldUseLaunchSchemeArgsEnv="YES" savedToolIdentifier="" useCustomWorkingDirectory="NO" debugDocumentVersioning="YES">
+                <BuildableProductRunnable runnableDebuggingMode="0">
+                   <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="008B2D7130A22902003D012B" BuildableName="jinsb.app" BlueprintName="jinsb" ReferencedContainer="container:jinsb.xcodeproj"/>
+                </BuildableProductRunnable>
+             </ProfileAction>
+             <AnalyzeAction buildConfiguration="Debug"/>
+             <ArchiveAction buildConfiguration="Release" revealArchiveInOrganizer="YES"/>
+          </Scheme>
+          EOF
+          xcodebuild -project upstream/jinsb.xcodeproj -list
       - name: Build unsigned arm64e IPA
         run: |
           cd upstream
           python3 tools/make_source.py source --inline jinsb/default_source.json
           if [ -f tools/make_stay.py ]; then python3 tools/make_stay.py; fi
-          xcodebuild -project jinsb.xcodeproj -scheme jinsb -configuration Debug -sdk iphoneos -derivedDataPath build ARCHS=arm64e ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
-      - name: Package IPA
+          set -o pipefail
+          xcodebuild -project jinsb.xcodeproj -scheme jinsb -configuration Debug -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build ARCHS=arm64e ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build 2>&1 | tee ../build.log
+      - name: Show errors on failure
+        if: failure()
+        run: |
+          grep -E "error:|BUILD FAILED|does not contain a scheme" build.log | head -50 || tail -100 build.log
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
+          if-no-files-found: ignore
+      - name: Package IPA (arm64e + arm64e.x1)
         run: |
           mkdir -p Payload
           cp -R upstream/build/Build/Products/Debug-iphoneos/jinsb.app Payload/
+          cp Payload/jinsb.app/jinsb /tmp/jinsb.arm64e
+          cp Payload/jinsb.app/jinsb /tmp/jinsb.x1
+          python3 - <<'PY'
+          import struct
+          p='/tmp/jinsb.x1'; d=bytearray(open(p,'rb').read())
+          assert struct.unpack_from('<II',d,0)==(0xfeedfacf,0x100000c), 'not thin arm64'
+          sub=struct.unpack_from('<I',d,8)[0]; assert sub & 0xffffff==2, 'not arm64e'
+          struct.pack_into('<I',d,8,(sub & 0xff000000)|12); open(p,'wb').write(d)
+          PY
+          lipo -create /tmp/jinsb.arm64e /tmp/jinsb.x1 -output Payload/jinsb.app/jinsb
+          lipo -archs Payload/jinsb.app/jinsb
           file Payload/jinsb.app/jinsb || true
           zip -r jinsb-pr107-unsigned.ipa Payload
           ls -lh jinsb-pr107-unsigned.ipa
