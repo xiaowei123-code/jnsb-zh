@@ -47,6 +47,14 @@ jobs:
           </Scheme>
           EOF
           xcodebuild -project upstream/jinsb.xcodeproj -list
+      - name: Patch HOST_VM_INFO64 for older SDK
+        run: |
+          cd upstream/jinsb/terminus/krw
+          sed -i '' 's/HOST_VM_INFO64_COUNT/0x68/g' krw_bulk.m krw_ext.m krw_ane_read.m
+          sed -i '' 's/vm_statistics64_data_t/vm_statistics64_27_t/g' krw_ane_read.m
+          sed -i '' '1i\
+          typedef struct { unsigned int words[0x68]; } vm_statistics64_27_t;' krw_ane_read.m
+          grep -n "0x68" krw_bulk.m krw_ext.m krw_ane_read.m | head -20
       - name: Build unsigned arm64e IPA
         run: |
           cd upstream
