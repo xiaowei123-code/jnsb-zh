@@ -1,0 +1,54 @@
+name: Build Freeside zh IPA
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/build-freeside.yml', 'freeside-zh.patch']
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch freeside and apply zh patch
+        run: |
+          git clone https://github.com/enzoreael/freeside.git upstream
+          cd upstream
+          git log -1 --oneline
+          git apply ../freeside-zh.patch
+          git diff --stat | tail -3
+      - name: Select latest Xcode
+        run: |
+          ls /Applications | grep -i xcode || true
+          LATEST=$(ls -d /Applications/Xcode*.app 2>/dev/null | sort -V | tail -1)
+          echo "Using $LATEST"
+          sudo xcode-select -s "$LATEST/Contents/Developer"
+          xcodebuild -version
+          xcodebuild -project upstream/Freeside.xcodeproj -list || true
+      - name: Build unsigned arm64e
+        run: |
+          cd upstream
+          set -o pipefail
+          xcodebuild -project Freeside.xcodeproj -target Freeside -configuration Release -sdk iphoneos -derivedDataPath build ARCHS=arm64e ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build 2>&1 | tee ../build.log
+      - name: Show errors on failure
+        if: failure()
+        run: |
+          grep -E "error:|BUILD FAILED" build.log | head -50 || tail -100 build.log
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: freeside-build-log
+          path: build.log
+          if-no-files-found: ignore
+      - name: Package IPA
+        run: |
+          ls upstream/build/Build/Products/Release-iphoneos/
+          mkdir -p Payload
+          cp -R upstream/build/Build/Products/Release-iphoneos/Freeside.app Payload/
+          lipo -archs Payload/Freeside.app/Freeside || file Payload/Freeside.app/Freeside
+          zip -r freeside-zh-unsigned.ipa Payload
+          ls -lh freeside-zh-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: freeside-zh-unsigned-ipa
+          path: freeside-zh-unsigned.ipa
