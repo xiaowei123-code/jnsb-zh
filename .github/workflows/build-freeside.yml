@@ -28,7 +28,7 @@ jobs:
         run: |
           cd upstream
           set -o pipefail
-          xcodebuild -project Freeside.xcodeproj -target Freeside -configuration Release -sdk iphoneos -derivedDataPath build ARCHS=arm64e ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build 2>&1 | tee ../build.log
+          xcodebuild -project Freeside.xcodeproj -target Freeside -configuration Release -sdk iphoneos SYMROOT=build ARCHS=arm64e ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build 2>&1 | tee ../build.log
       - name: Show errors on failure
         if: failure()
         run: |
@@ -42,9 +42,9 @@ jobs:
           if-no-files-found: ignore
       - name: Package IPA
         run: |
-          ls upstream/build/Build/Products/Release-iphoneos/
+          ls upstream/build/Release-iphoneos/
           mkdir -p Payload
-          cp -R upstream/build/Build/Products/Release-iphoneos/Freeside.app Payload/
+          cp -R upstream/build/Release-iphoneos/Freeside.app Payload/
           lipo -archs Payload/Freeside.app/Freeside || file Payload/Freeside.app/Freeside
           zip -r freeside-zh-unsigned.ipa Payload
           ls -lh freeside-zh-unsigned.ipa
