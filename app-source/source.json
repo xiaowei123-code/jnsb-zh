@@ -1,0 +1,57 @@
+{
+  "name": "爸爸的玩机源",
+  "identifier": "com.xiaowei123.play-source",
+  "subtitle": "jinsb、Filza 官方直链",
+  "description": "只收官方直链的玩机工具源",
+  "iconURL": "https://github.com/34306.png",
+  "website": "https://github.com/xiaowei123-code/jnsb-zh",
+  "tintColor": "0A84FF",
+  "featuredApps": ["com.34306.jinsb", "com.34306.filza5"],
+  "apps": [
+    {
+      "name": "jinsb",
+      "bundleIdentifier": "com.34306.jinsb",
+      "developerName": "34306",
+      "subtitle": "iOS 27 桌面插件工具",
+      "localizedDescription": "iOS 27.0-27.2.1 插件合集，独立安装，保留 arm64e，不要放 LiveContainer。",
+      "iconURL": "https://github.com/34306.png",
+      "tintColor": "0A84FF",
+      "category": "utilities",
+      "versions": [
+        {
+          "version": "2.6.0",
+          "buildVersion": "1",
+          "date": "2027-01-01T09:00:08Z",
+          "localizedDescription": "官方 2.6.0",
+          "downloadURL": "https://github.com/34306/jinsb/releases/download/2.6.0/jinsb.ipa",
+          "size": 4102203,
+          "minOSVersion": "26.5"
+        }
+      ],
+      "appPermissions": {"entitlements": [], "privacy": {}}
+    },
+    {
+      "name": "Filza",
+      "bundleIdentifier": "com.34306.filza5",
+      "developerName": "34306",
+      "subtitle": "FilzaJailed27 文件管理器",
+      "localizedDescription": "支持 iOS 27.0.1 的 Filza，独立安装，不要放 LiveContainer。",
+      "iconURL": "https://github.com/34306.png",
+      "tintColor": "34C759",
+      "category": "utilities",
+      "versions": [
+        {
+          "version": "5.0.1",
+          "buildVersion": "8",
+          "date": "2026-12-30T03:04:22Z",
+          "localizedDescription": "官方 FilzaJailed27 3.9.1",
+          "downloadURL": "https://github.com/34306/FilzaJailed27/releases/download/3.9.1/FilzaJailed27.ipa",
+          "size": 21291580,
+          "minOSVersion": "15.0"
+        }
+      ],
+      "appPermissions": {"entitlements": [], "privacy": {}}
+    }
+  ],
+  "news": []
+}
