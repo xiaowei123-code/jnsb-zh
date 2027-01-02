@@ -1,0 +1,3465 @@
+diff --git a/Freeside/App/AppLibrary.swift b/Freeside/App/AppLibrary.swift
+index 123075d..65bcba9 100644
+--- a/Freeside/App/AppLibrary.swift
++++ b/Freeside/App/AppLibrary.swift
+@@ -465,7 +465,7 @@ final class AppLibrary {
+                 ipaInLibrary = true
+             }
+             if ipaInLibrary {
+-                gone = Gone(text: "The IPA of \(app.shownName) is still in your library", button: "Show") { [weak self] in
++                gone = Gone(text: "The IPA of \(app.shownName) is still in your library", button: "显示") { [weak self] in
+                     self?.shelf = .saved
+                 }
+             }
+diff --git a/Freeside/App/Device.swift b/Freeside/App/Device.swift
+index e34e2a6..72601a1 100644
+--- a/Freeside/App/Device.swift
++++ b/Freeside/App/Device.swift
+@@ -51,11 +51,11 @@ final class Device {
+ 
+         var title: String {
+             switch self {
+-            case .ready: "Running"
+-            case .needsVerification: "Not Running"
+-            case .needsRestart: "Restart Needed"
+-            case .running: "Starting"
+-            case .failed: "Failed"
++            case .ready: "运行中"
++            case .needsVerification: "未运行"
++            case .needsRestart: "需要重启"
++            case .running: "启动中"
++            case .failed: "失败"
+             }
+         }
+ 
+@@ -74,7 +74,7 @@ final class Device {
+     var compatibility: Status = .needsVerification
+     var profile: Status = .needsVerification
+     var developerMode: Status = .ready
+-    var lastVerified: String = "Never"
++    var lastVerified: String = "从未"
+     var expiryNeedsReboot = false
+     /// Drives the WebKit respring overlay in RootView.
+     var showRespring = false
+@@ -94,14 +94,14 @@ final class Device {
+             verification = .ready
+             compatibility = .ready
+             profile = .ready
+-            lastVerified = "Just now"
++            lastVerified = "刚刚"
+         }
+         if args.contains("-restart-needed-preview") {
+             verification = .ready
+             compatibility = .ready
+             profile = .needsRestart
+             expiryNeedsReboot = true
+-            lastVerified = "Just now"
++            lastVerified = "刚刚"
+         }
+         #endif
+     }
+@@ -135,11 +135,11 @@ final class Device {
+ 
+     var verificationTitle: String {
+         switch verification {
+-        case .ready: "Running"
+-        case .needsVerification: "Not Running"
+-        case .needsRestart: "Running"
+-        case .running: "Starting"
+-        case .failed: "Failed"
++        case .ready: "运行中"
++        case .needsVerification: "未运行"
++        case .needsRestart: "运行中"
++        case .running: "启动中"
++        case .failed: "失败"
+         }
+     }
+ 
+@@ -163,11 +163,11 @@ final class Device {
+ 
+     var profileTitle: String {
+         switch profile {
+-        case .ready: "Active"
+-        case .needsRestart: "Restart Needed"
+-        case .needsVerification: "Not Active"
+-        case .running: "Checking"
+-        case .failed: "Failed"
++        case .ready: "已生效"
++        case .needsRestart: "需要重启"
++        case .needsVerification: "未生效"
++        case .running: "检查中"
++        case .failed: "失败"
+         }
+     }
+ 
+@@ -257,7 +257,7 @@ final class Device {
+         verification = .needsVerification
+         compatibility = .needsVerification
+         profile = .needsVerification
+-        lastVerified = "Before the restart"
++        lastVerified = "重启前"
+         expiryNeedsReboot = false
+     }
+ 
+@@ -275,6 +275,6 @@ final class Device {
+         compatibility = .ready
+         profile = .needsRestart
+         expiryNeedsReboot = true
+-        lastVerified = "Just now"
++        lastVerified = "刚刚"
+     }
+ }
+diff --git a/Freeside/App/DeviceService.swift b/Freeside/App/DeviceService.swift
+index b448676..0539afe 100644
+--- a/Freeside/App/DeviceService.swift
++++ b/Freeside/App/DeviceService.swift
+@@ -18,9 +18,9 @@ enum DeviceServiceError: LocalizedError {
+     var errorDescription: String? {
+         switch self {
+         case .busy:
+-            return "A check is already running"
++            return "已有检查在运行"
+         case .profileUnavailable:
+-            return "This iPhone or iOS version isn't supported yet"
++            return "这台 iPhone 或 iOS 版本还不支持"
+         case .exploitFailed(let code):
+             return "The local service couldn't start (code \(code))"
+         case .patchFailed(let code):
+diff --git a/Freeside/App/FreesideApp.swift b/Freeside/App/FreesideApp.swift
+index d38b046..340d769 100644
+--- a/Freeside/App/FreesideApp.swift
++++ b/Freeside/App/FreesideApp.swift
+@@ -25,6 +25,7 @@ struct FreesideApp: App {
+ 
+ enum AppTab: String, CaseIterable {
+     case home = "Home", apps = "Apps", sources = "Sources", settings = "Settings"
++    var title: String { switch self { case .home: "主页"; case .apps: "应用"; case .sources: "源"; case .settings: "设置" } }
+ }
+ 
+ enum Sheet: Identifiable, Hashable {
+@@ -96,7 +97,7 @@ struct RootView: View {
+                 NavigationStack {
+                     SigningIdentityPage(startupProblem: startupSigningProblem)
+                         .toolbar {
+-                            ToolbarItem(placement: .confirmationAction) { Button("Done") { self.sheet = nil } }
++                            ToolbarItem(placement: .confirmationAction) { Button("完成") { self.sheet = nil } }
+                         }
+                 }
+                 .onAppear { startupSigningProblem = nil }
+@@ -175,7 +176,7 @@ struct RootView: View {
+     private var tabs: some View {
+         TabView(selection: $tab) {
+             ForEach(AppTab.allCases, id: \.self) { tab in
+-                Tab(tab.rawValue, image: "Icons/\(tab.rawValue.lowercased())", value: tab) {
++                Tab(tab.title, image: "Icons/\(tab.rawValue.lowercased())", value: tab) {
+                     NavigationStack {
+                         switch tab {
+                         case .home: HomeView()
+@@ -225,7 +226,7 @@ struct RootView: View {
+                 try fm.copyItem(at: url, to: dest)
+                 syncFileToDisk(dest)
+             } catch {
+-                log.add("Couldn't copy the shared IPA", .error)
++                log.add("复制不了共享的 IPA", .error)
+                 return
+             }
+         }
+@@ -339,9 +340,9 @@ private struct DirectPopup: View {
+             case "panic": .panic {}
+             case "clear": .clearLog {}
+             case "report": .report {}
+-            case "password": Popup(icon: "key", color: Palette.steel, title: "Certificate password",
+-                                   text: "You got it when you exported it. Leave it empty if there was none",
+-                                   field: .init(prompt: "Password", done: "Add certificate") { _ in })
++            case "password": Popup(icon: "key", color: Palette.steel, title: "证书密码",
++                                   text: "导出时得到的。没有就留空",
++                                   field: .init(prompt: "密码", done: "添加证书") { _ in })
+             default: nil
+             }
+         }
+@@ -358,7 +359,7 @@ private struct DirectPopup: View {
+         .environment(AppUpdate())
+ }
+ 
+-#Preview("Nothing yet") {
++#Preview("还没有") {
+     RootView()
+         .environment(SourceLibrary())
+         .environment(AppLibrary(apps: []))
+diff --git a/Freeside/App/Pairing.swift b/Freeside/App/Pairing.swift
+index f1f8e00..deb2e01 100644
+--- a/Freeside/App/Pairing.swift
++++ b/Freeside/App/Pairing.swift
+@@ -18,16 +18,16 @@ final class Pairing {
+ 
+     /// Said in the line under the title.
+     enum Problem: String, Error {
+-        case wrongCode = "That code wasn't right so tap Pair again"
+-        case noWiFi = "Join a Wi-Fi first and try again"
+-        case notAllowed = "Allow Local Network for Freeside first"
+-        case tooSlow = "That took too long so start again"
+-        case broken = "That didn't work so start again"
++        case wrongCode = "验证码不对，再点配对"
++        case noWiFi = "先连 Wi-Fi 再重试"
++        case notAllowed = "先允许 Freeside 使用本地网络"
++        case tooSlow = "耗时太久，重新开始"
++        case broken = "没成功，重新开始"
+         // About a file that was picked.
+-        case unreadable = "That file can't be opened"
+-        case notPairing = "That isn't a pairing file"
+-        case withoutID = "That file doesn't say which iPhone it's for"
+-        case notSaved = "That couldn't be saved"
++        case unreadable = "那个文件打不开"
++        case notPairing = "那不是配对文件"
++        case withoutID = "那个文件没写明是哪台 iPhone"
++        case notSaved = "保存不了"
+     }
+ 
+     private(set) var stage = Stage.idle
+diff --git a/Freeside/App/Problem.swift b/Freeside/App/Problem.swift
+index 6a57d9c..f52827d 100644
+--- a/Freeside/App/Problem.swift
++++ b/Freeside/App/Problem.swift
+@@ -16,54 +16,54 @@ enum Problem: String, CaseIterable, Hashable {
+     case takenID
+     case unknown
+ 
+-    /// Where the main button of the failed sheet leads. Without one it is "Try again".
++    /// Where the main button of the failed sheet leads. Without one it is "重试".
+     enum Fix: Hashable {
+         case signing, options, access, restart, account, terms, signIn, pair, taken
+ 
+         var title: String {
+             switch self {
+-            case .signing: "Open Signing"
+-            case .options: "Install options"
+-            case .access: "Start Device Access"
+-            case .restart: "Restart iPhone"
+-            case .account: "Use another Apple ID"
+-            case .terms: "Open Apple's website"
+-            case .signIn: "Sign in again"
+-            case .pair: "Pair your iPhone"
+-            case .taken: "Update anyway"
++            case .signing: "打开签名"
++            case .options: "安装选项"
++            case .access: "启动设备访问"
++            case .restart: "重启 iPhone"
++            case .account: "换一个 Apple ID"
++            case .terms: "打开 Apple 官网"
++            case .signIn: "重新登录"
++            case .pair: "配对你的 iPhone"
++            case .taken: "仍然更新"
+             }
+         }
+     }
+ 
+     var text: String {
+         switch self {
+-        case .certificateExpired: "Your certificate has expired so add a new one"
+-        case .certificateRevoked: "Apple turned off your certificate so add a new one"
+-        case .certificatePassword: "The password of your certificate is wrong so add it again"
+-        case .certificateLimit: "Apple has no certificate slots left for this Apple ID so remove an old certificate on its website first"
+-        case .profileExpired: "Your profile has expired so add a new one"
+-        case .profileMismatch: "Your profile is for another app so turn on Use profile App ID"
+-        case .bundleInUse: "Freeside couldn't replace the app with this Bundle ID and keep its data so free up some space and try again or change the Bundle ID"
+-        case .signingMissing: "This Freeside build has no certificate to sign with so add one first"
+-        case .brokenFile: "This IPA is damaged, incomplete, or the download didn't return an IPA. Try another copy or source"
+-        case .needsNewerSystem: "It was made for a newer iOS so turn on Allow older iOS"
+-        case .otherDevices: "It was made for other devices so turn on Allow any device"
+-        case .noSpace: "Your iPhone is full so free up some space first"
+-        case .offline: "You're offline so check your internet first"
+-        case .tookTooLong: "It took too long so keep Freeside open and try again"
+-        case .accessStopped: "Device access stopped so start it again first"
+-        case .accessFailed: "This happens now and then so just try again"
+-        case .accessKeepsFailing: "Restart your iPhone first and then try again"
+-        case .deviceNotSupported: "Freeside doesn't have the files for this iPhone yet so try again later"
+-        case .otherAppleID: "Your certificate belongs to another Apple ID so sign in with that one"
+-        case .appLimit: "You have no App IDs left this week so try again in a few days"
+-        case .appleTerms: "Apple has new terms so accept them on its website first"
+-        case .signedOut: "Apple signed you out so sign in again"
+-        case .appIDTaken: "This App ID belongs to someone else so choose another one"
+-        case .unknownIPhone: "Apple needs to know which iPhone it's for so pair it first"
+-        case .takenID: "You installed it with another certificate so Freeside has to replace it"
+-        case .appleBusy: "Apple can't be reached right now so try again in a bit"
+-        case .unknown: "Something unexpected happened and the log has the details"
++        case .certificateExpired: "证书已过期，添加一张新的"
++        case .certificateRevoked: "Apple 停用了你的证书，添加一张新的"
++        case .certificatePassword: "证书密码错误，重新添加"
++        case .certificateLimit: "此 Apple ID 证书名额已满，先去官网删一张旧的"
++        case .profileExpired: "描述文件已过期，添加一个新的"
++        case .profileMismatch: "描述文件是别的 App 的，开启“使用描述文件 App ID”"
++        case .bundleInUse: "Freeside 无法替换此 Bundle ID 的应用并保留数据，腾空间重试或换 Bundle ID"
++        case .signingMissing: "此 Freeside 没有可签名的证书，先添加一张"
++        case .brokenFile: "此 IPA 已损坏、不完整，或下载到的不是 IPA。换个副本或源试试"
++        case .needsNewerSystem: "它是为更新的 iOS 做的，请开启“允许旧版 iOS”"
++        case .otherDevices: "它是为其他设备做的，请开启“允许任何设备”"
++        case .noSpace: "iPhone 存储已满，先腾空间"
++        case .offline: "你离线了，先检查网络"
++        case .tookTooLong: "耗时太久，保持 Freeside 打开再重试"
++        case .accessStopped: "设备访问已停，先重新启动"
++        case .accessFailed: "偶尔会这样，再试一次"
++        case .accessKeepsFailing: "先重启 iPhone 再重试"
++        case .deviceNotSupported: "Freeside 还没有这台 iPhone 的文件，稍后再试"
++        case .otherAppleID: "证书属于另一个 Apple ID，用那个登录"
++        case .appLimit: "本周 App ID 名额用完了，过几天再试"
++        case .appleTerms: "Apple 有新条款，先去官网接受"
++        case .signedOut: "Apple 已把你登出，重新登录"
++        case .appIDTaken: "此 App ID 属于别人，换一个"
++        case .unknownIPhone: "Apple 需要知道是哪台 iPhone，先配对"
++        case .takenID: "它是用别的证书装的，Freeside 必须替换它"
++        case .appleBusy: "现在连不上 Apple，稍后再试"
++        case .unknown: "出了意外，详情在日志里"
+         }
+     }
+ 
+@@ -239,8 +239,8 @@ enum SigningProblem: Hashable {
+         switch self {
+         case .notInstalled(let store): "\(store) isn't on this iPhone"
+         case .nothingCameBack: "No certificate came back"
+-        case .unreadable: "That file can't be opened"
+-        case .notSaved: "That couldn't be saved"
++        case .unreadable: "那个文件打不开"
++        case .notSaved: "保存不了"
+         case .wrongCertificateFile: "That isn't a certificate"
+         case .wrongProfileFile: "That isn't a profile"
+         case .wrongPassword: "Wrong password so try again"
+@@ -254,7 +254,7 @@ enum SigningProblem: Hashable {
+         switch self {
+         case .notInstalled: "Get your certificate from another app or pick the file yourself"
+         case .nothingCameBack: "Open the app and sign in there first. Then try again"
+-        case .unreadable: "Save it to your iPhone in the Files app and pick it again"
++        case .unreadable: "先存到文件 App 再选它"
+         case .notSaved: "Your iPhone may be full. Free up some space and try again"
+         case .wrongCertificateFile: "Pick a file that ends in .p12 or .pem or .key"
+         case .wrongProfileFile: "Pick a file that ends in .mobileprovision"
+diff --git a/Freeside/App/SignInServers.swift b/Freeside/App/SignInServers.swift
+index 8f9369b..613fd75 100644
+--- a/Freeside/App/SignInServers.swift
++++ b/Freeside/App/SignInServers.swift
+@@ -9,7 +9,7 @@ struct SignInServer: Identifiable, Hashable, Codable {
+     var id: String { address }
+ 
+     /// No server at all: the iPhone does it.
+-    static let phone = SignInServer(name: "This iPhone", address: "phone")
++    static let phone = SignInServer(name: "这台 iPhone", address: "phone")
+     /// Without the https, that is on all of them.
+     var host: String { URL(string: address)?.host() ?? address }
+ }
+@@ -89,7 +89,7 @@ final class SignInServers {
+     private(set) var last: SignInServer.ID?
+ 
+     var all: [SignInServer] { mine + Self.known }
+-    var chosenName: String { all.first { $0.id == chosen }?.name ?? (hasPhone ? "Only as backup" : "Automatic") }
++    var chosenName: String { all.first { $0.id == chosen }?.name ?? (hasPhone ? "仅作备份" : "Automatic") }
+ 
+     /// Everything there is, best one first.
+     var order: [SignInServer] {
+diff --git a/Freeside/App/SigningProfiles.swift b/Freeside/App/SigningProfiles.swift
+index fc426d6..92665db 100644
+--- a/Freeside/App/SigningProfiles.swift
++++ b/Freeside/App/SigningProfiles.swift
+@@ -299,20 +299,20 @@ final class AppleAccount {
+ 
+     /// Said in the line under the title, so nothing on the sheet moves. Short enough for one line.
+     enum Problem: String, Error {
+-        case noEmail = "Type in your email first"
+-        case noPassword = "Type in your password first"
+-        case wrongPassword = "Wrong email or password"
+-        case wrongCode = "That code isn't right so try again"
+-        case paused = "Too many tries so wait a while"
+-        case offline = "You're offline right now"
+-        case noServer = "No sign-in server answers right now"
+-        case busy = "Apple is busy so try again in a bit"
+-        case tooSlow = "That took too long so try again"
++        case noEmail = "先输入邮箱"
++        case noPassword = "先输入密码"
++        case wrongPassword = "邮箱或密码错误"
++        case wrongCode = "验证码不对，再试一次"
++        case paused = "尝试太多，等一会儿"
++        case offline = "你现在离线"
++        case noServer = "现在没有登录服务器响应"
++        case busy = "Apple 忙，稍后再试"
++        case tooSlow = "耗时太久，再试一次"
+         /// Something new from Apple. The details stand below the fields and in the log.
+-        case unknown = "Apple didn't let you in this time"
++        case unknown = "Apple 这次没让你登录"
+         /// The account is locked or Apple wants a new phone number.
+-        case website = "Sign in on account.apple.com first"
+-        case terms = "Sign in on developer.apple.com first"
++        case website = "先在 account.apple.com 登录"
++        case terms = "先在 developer.apple.com 登录"
+     }
+ 
+     /// Where the code goes.
+diff --git a/Freeside/App/TweakFiles.swift b/Freeside/App/TweakFiles.swift
+index c14f992..2e94c12 100644
+--- a/Freeside/App/TweakFiles.swift
++++ b/Freeside/App/TweakFiles.swift
+@@ -9,8 +9,8 @@ enum TweakFiles {
+ 
+         @MainActor var popup: Popup {
+             switch self {
+-            case .notATweak: .problem("That isn't a tweak", "Pick a file that ends in .dylib or .deb")
+-            case .unreadable: .problem("That file can't be opened", "Save it to your iPhone in the Files app and pick it again")
++            case .notATweak: .problem("那不是插件", "选 .dylib 或 .deb 结尾的文件")
++            case .unreadable: .problem("那个文件打不开", "先存到文件 App 再选它")
+             }
+         }
+     }
+diff --git a/Freeside/AppleID/DeveloperPortal.swift b/Freeside/AppleID/DeveloperPortal.swift
+index 89dbada..0fa7dc9 100644
+--- a/Freeside/AppleID/DeveloperPortal.swift
++++ b/Freeside/AppleID/DeveloperPortal.swift
+@@ -183,7 +183,7 @@ nonisolated struct DeveloperPortal: Sendable {
+ 
+     private func headers(_ type: String) async throws -> [String: String] {
+         try await anisette().headers.merging([
+-            "Content-Type": type, "Accept": type, "Accept-Language": "en-us", "User-Agent": "Xcode",
++            "Content-Type": type, "接受": type, "Accept-Language": "en-us", "User-Agent": "Xcode",
+             "X-Apple-App-Info": "com.apple.gs.xcode.auth", "X-Xcode-Version": "27.0 (27A5218g)",
+             "X-Apple-I-Identity-Id": session.dsid, "X-Apple-GS-Token": session.token
+         ]) { $1 }
+diff --git a/Freeside/DesignSystem/AppDetails.swift b/Freeside/DesignSystem/AppDetails.swift
+index 18fe20f..a48bff7 100644
+--- a/Freeside/DesignSystem/AppDetails.swift
++++ b/Freeside/DesignSystem/AppDetails.swift
+@@ -76,7 +76,7 @@ private struct ShotViewer: View {
+             .navigationTitle(app)
+             .toolbarTitleDisplayMode(.inline)
+             .toolbar {
+-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
++                ToolbarItem(placement: .confirmationAction) { Button("完成") { dismiss() } }
+             }
+         }
+         .preferredColorScheme(.dark)
+@@ -94,7 +94,7 @@ private struct LargeShot: View {
+                 Image(uiImage: picture).resizable().scaledToFit()
+                     .clipShape(.rect(cornerRadius: 22, style: .continuous))
+             } else if isMissing {
+-                Text("This picture can't be loaded").style(.line, Palette.quiet)
++                Text("这张图片加载不了").style(.line, Palette.quiet)
+             } else {
+                 ProgressView()
+             }
+@@ -150,7 +150,7 @@ struct LongText: View {
+                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { full = $0 }
+                 }
+             if full > short + 1 {
+-                Button(isOpen ? "Less" : "More") { withAnimation(Motion.glide) { isOpen.toggle() } }
++                Button(isOpen ? "Less" : "更多") { withAnimation(Motion.glide) { isOpen.toggle() } }
+                     .font(TextStyle.line.font.weight(.semibold))
+                     .foregroundStyle(Palette.ink)
+                     .buttonStyle(Pressable())
+diff --git a/Freeside/DesignSystem/CodeField.swift b/Freeside/DesignSystem/CodeField.swift
+index 7916b55..22c6b12 100644
+--- a/Freeside/DesignSystem/CodeField.swift
++++ b/Freeside/DesignSystem/CodeField.swift
+@@ -43,7 +43,7 @@ struct CodeField: View {
+             .contentShape(.rect)
+             .background { boxes.allowsHitTesting(false) }
+             .allowsHitTesting(phase == .typing || phase == .wrong)
+-            .accessibilityLabel("Code with six numbers")
++            .accessibilityLabel("六位数字验证码")
+     }
+ 
+     /// Brings the boxes to what was typed, and hands the code over once the last number can be seen.
+diff --git a/Freeside/DesignSystem/Components.swift b/Freeside/DesignSystem/Components.swift
+index d007ea8..f324956 100644
+--- a/Freeside/DesignSystem/Components.swift
++++ b/Freeside/DesignSystem/Components.swift
+@@ -194,7 +194,7 @@ struct GitHubLink: View {
+             Icon("github", size: 28).foregroundStyle(Palette.quiet).frame(width: 52, height: 52).contentShape(.rect)
+         }
+         .buttonStyle(Pressable())
+-        .accessibilityLabel("Freeside on GitHub")
++        .accessibilityLabel("GitHub 上的 Freeside")
+     }
+ }
+ 
+@@ -443,7 +443,7 @@ struct CompatibilityRow: View {
+     let supported: Bool
+ 
+     var body: some View {
+-        StatusRow(icon: "phone", title: "Compatibility", value: "iOS \(version)",
++        StatusRow(icon: "phone", title: "兼容性", value: "iOS \(version)",
+                   color: supported ? Palette.good : Palette.fail, sign: supported ? .check : .failed)
+             .accessibilityValue("iOS \(version) \(supported ? "supported" : "not supported")")
+     }
+@@ -471,19 +471,19 @@ struct AppNotes: View {
+             // Freeside's own installs: the swallow and the word Freesided.
+             HStack(spacing: 5) {
+                 Bird().fill(Palette.good).frame(width: iconSize + 3, height: iconSize + 3)
+-                Text("Freesided").foregroundStyle(Palette.good).minimumScaleFactor(0.7)
++                Text("Freeside 接管").foregroundStyle(Palette.good).minimumScaleFactor(0.7)
+                 if hasBundle { Text("(\(app.shownBundle))").foregroundStyle(plain).minimumScaleFactor(0.85).layoutPriority(-1) }
+             }
+             .font(TextStyle.line.font).lineLimit(1).truncationMode(.middle)
+         } else if app.isInstalled, app.sideloaded {
+             note("install", blue) {
+-                Text("Sideloaded").foregroundStyle(blue).minimumScaleFactor(0.7)
++                Text("侧载").foregroundStyle(blue).minimumScaleFactor(0.7)
+                 if hasBundle { Text("(\(app.shownBundle))").foregroundStyle(plain).minimumScaleFactor(0.85).layoutPriority(-1) }
+             }
+         } else {
+             Text(app.shownBundle).style(.line, plain).lineLimit(1).truncationMode(.middle)
+             if app.isInstalled, app.needsAccess, !device.isRunning {
+-                note("warning", Palette.warn) { Text("Device access isn't running").foregroundStyle(Palette.warn) }
++                note("warning", Palette.warn) { Text("设备访问未运行").foregroundStyle(Palette.warn) }
+             }
+         }
+     }
+@@ -569,7 +569,7 @@ struct SearchBar: View {
+             if !text.isEmpty {
+                 Button { text = "" } label: { Icon("close", size: 18).foregroundStyle(Palette.quiet).frame(width: 36, height: 44) }
+                     .buttonStyle(Pressable())
+-                    .accessibilityLabel("Clear")
++                    .accessibilityLabel("清除")
+             }
+         }
+         .padding(.leading, 16)
+diff --git a/Freeside/DesignSystem/InfoSheet.swift b/Freeside/DesignSystem/InfoSheet.swift
+index 3fa0539..b29281e 100644
+--- a/Freeside/DesignSystem/InfoSheet.swift
++++ b/Freeside/DesignSystem/InfoSheet.swift
+@@ -61,13 +61,13 @@ struct InfoSheet: View {
+ 
+                 VStack(spacing: 4) {
+                     if let isOn {
+-                        Pill(title: isOn.wrappedValue ? "Turn off" : "Turn on", wide: true, loud: !isOn.wrappedValue) {
++                        Pill(title: isOn.wrappedValue ? "关闭" : "开启", wide: true, loud: !isOn.wrappedValue) {
+                             isOn.wrappedValue.toggle()
+                             dismiss()
+                         }
+-                        QuietButton(title: "Close") { dismiss() }
++                        QuietButton(title: "关闭") { dismiss() }
+                     } else {
+-                        Pill(title: "Got it", wide: true, loud: true) { dismiss() }
++                        Pill(title: "知道了", wide: true, loud: true) { dismiss() }
+                     }
+                 }
+             }
+diff --git a/Freeside/DesignSystem/KeepsStill.swift b/Freeside/DesignSystem/KeepsStill.swift
+index c6ae64e..65dd4df 100644
+--- a/Freeside/DesignSystem/KeepsStill.swift
++++ b/Freeside/DesignSystem/KeepsStill.swift
+@@ -15,7 +15,7 @@ struct KeepsStill: UIViewRepresentable {
+             isUserInteractionEnabled = false
+         }
+ 
+-        required init?(coder: NSCoder) { fatalError("Not used") }
++        required init?(coder: NSCoder) { fatalError("未用") }
+ 
+         override func didMoveToWindow() {
+             super.didMoveToWindow()
+diff --git a/Freeside/DesignSystem/PasswordField.swift b/Freeside/DesignSystem/PasswordField.swift
+index d4e72bb..6b240d6 100644
+--- a/Freeside/DesignSystem/PasswordField.swift
++++ b/Freeside/DesignSystem/PasswordField.swift
+@@ -109,12 +109,12 @@ struct ShowButton: View {
+ 
+     var body: some View {
+         Button { isShown.toggle() } label: {
+-            Text("Show").hidden().overlay(alignment: .trailing) { Text(isShown ? "Hide" : "Show").fixedSize() }
++            Text("显示").hidden().overlay(alignment: .trailing) { Text(isShown ? "隐藏" : "显示").fixedSize() }
+                 .frame(minWidth: 50, minHeight: 44, alignment: .trailing)
+         }
+         .font(TextStyle.line.font.weight(.semibold))
+         .foregroundStyle(Palette.quiet)
+         .buttonStyle(Pressable())
+-        .accessibilityLabel(isShown ? "Hide" : "Show")
++        .accessibilityLabel(isShown ? "隐藏" : "显示")
+     }
+ }
+diff --git a/Freeside/DesignSystem/Popup.swift b/Freeside/DesignSystem/Popup.swift
+index 14ae760..eb306e6 100644
+--- a/Freeside/DesignSystem/Popup.swift
++++ b/Freeside/DesignSystem/Popup.swift
+@@ -37,7 +37,7 @@ struct Popup: Identifiable {
+     var field: Field?
+     var choices: [Choice] = []
+     /// Nil when there is nothing to call off.
+-    var cancel: String? = "Cancel"
++    var cancel: String? = "取消"
+ }
+ 
+ extension Popup {
+@@ -49,7 +49,7 @@ extension Popup {
+                 : app.freesideInstalled ? "Everything saved in the app goes too. The IPA stays in your library"
+                 : "Everything saved in the app goes too",
+             detail: app.shownBundle,
+-            choices: [Choice(title: app.isInstalled ? "Uninstall" : "Delete", icon: "trash", look: .danger, action: action)]
++            choices: [Choice(title: app.isInstalled ? "卸载" : "删除", icon: "trash", look: .danger, action: action)]
+         )
+     }
+ 
+@@ -57,14 +57,14 @@ extension Popup {
+         Popup(
+             picture: (source.art, source.name), title: "Remove \(source.name)?",
+             text: "Your apps stay but they won't get updates from here",
+-            choices: [Choice(title: "Remove", icon: "trash", look: .danger, action: action)]
++            choices: [Choice(title: "移除", icon: "trash", look: .danger, action: action)]
+         )
+     }
+ 
+     static func restart(_ action: @escaping () -> Void) -> Popup {
+         Popup(
+             icon: "refresh", title: "Restart your iPhone now?", text: "Save what you're doing in other apps first",
+-            choices: [Choice(title: "Restart", action: action)], cancel: "Not now"
++            choices: [Choice(title: "Restart", action: action)], cancel: "暂不"
+         )
+     }
+ 
+@@ -72,23 +72,23 @@ extension Popup {
+         Popup(
+             color: Palette.fail, title: "Force a panic?",
+             text: "Your iPhone crashes on purpose and restarts. Save what you're doing in other apps first",
+-            choices: [Choice(title: "Panic", look: .danger, action: action)]
++            choices: [Choice(title: "强制重启", look: .danger, action: action)]
+         )
+     }
+ 
+     static func clearLog(_ action: @escaping () -> Void) -> Popup {
+         Popup(
+             icon: "logs", color: Palette.steel, title: "Clear the log?", text: "Copy it first if you want to ask someone for help",
+-            choices: [Choice(title: "Clear", icon: "trash", look: .danger, action: action)]
++            choices: [Choice(title: "清除", icon: "trash", look: .danger, action: action)]
+         )
+     }
+ 
+     /// The log names apps and IDs and GitHub is public, so it says so before anything leaves the phone.
+     static func report(_ action: @escaping () -> Void) -> Popup {
+         Popup(
+-            icon: "logs", color: Palette.steel, title: "Report a problem", text: "Anyone can read it on GitHub",
+-            steps: ["Freeside copies your log and opens GitHub", "Say what you did and what went wrong", "Paste the log and take out what you don't want to share"],
+-            choices: [Choice(title: "Copy log and open GitHub", icon: "github", action: action)]
++            icon: "logs", color: Palette.steel, title: "报告问题", text: "任何人都能在 GitHub 上看到",
++            steps: ["Freeside 会复制日志并打开 GitHub", "说说你做了什么、哪里出错", "粘贴日志，删掉不想分享的内容"],
++            choices: [Choice(title: "复制日志并打开 GitHub", icon: "github", action: action)]
+         )
+     }
+ 
+diff --git a/Freeside/DesignSystem/RunView.swift b/Freeside/DesignSystem/RunView.swift
+index 637518f..c809da8 100644
+--- a/Freeside/DesignSystem/RunView.swift
++++ b/Freeside/DesignSystem/RunView.swift
+@@ -18,7 +18,7 @@ struct RunPlan {
+     var command: String
+     var steps: [Step]
+     /// The last step. It is checked off when everything before it worked. The log says it too.
+-    var finish = "Done"
++    var finish = "完成"
+     /// The step that breaks when an error is being shown.
+     var weakStep: Int
+     var running: String
+@@ -34,8 +34,8 @@ struct RunPlan {
+     var failed: String
+     /// What goes on by itself after this, such as "Dune installs now". Then there is no button to tap at the end.
+     var next: String?
+-    /// The main button once it worked. "Done" stands under it when it says something else.
+-    var button = "Done"
++    /// The main button once it worked. "完成" stands under it when it says something else.
++    var button = "完成"
+     /// Called when the main button is tapped in the done state.
+     var onButton: (() -> Void)?
+     /// Real work for the sheet. `progress` moves the visible step.
+@@ -175,7 +175,7 @@ struct RunView: View {
+         .padding(.horizontal, 6)
+         .accessibilityElement(children: .ignore)
+         .accessibilityLabel(item.title)
+-        .accessibilityValue(isDone ? "Done" : !isCurrent ? "Waiting" : phase == .failed ? "Failed" : "Running")
++        .accessibilityValue(isDone ? "完成" : !isCurrent ? "等待中" : phase == .failed ? "失败" : "运行中")
+     }
+ 
+     private var title: String {
+@@ -199,7 +199,7 @@ struct RunView: View {
+         case .done where plan.next != nil, .running:
+             // As high as the buttons at the end, so the sheet does not change its height when it is done.
+             VStack(spacing: 4) {
+-                Pill(title: "Cancel", wide: true) { dismiss() }
++                Pill(title: "取消", wide: true) { dismiss() }
+                 if let hint = plan.hint {
+                     // The line under the title says it now. The room stays, so nothing jumps.
+                     Text(phase == .done ? " " : hint).font(.footnote).foregroundStyle(Palette.quiet).multilineTextAlignment(.center)
+@@ -212,7 +212,7 @@ struct RunView: View {
+                     plan.onButton?()
+                     dismiss()
+                 }
+-                if plan.button != "Done" { QuietButton(title: "Done") { dismiss() } }
++                if plan.button != "完成" { QuietButton(title: "完成") { dismiss() } }
+             }
+         case .failed:
+             VStack(spacing: 8) {
+@@ -231,19 +231,19 @@ struct RunView: View {
+                         }
+                     }
+                     .popup($popup)
+-                    Pill(title: "Try again", wide: true) { attempt += 1 }
++                    Pill(title: "重试", wide: true) { attempt += 1 }
+                 } else if let way = problem.fix, let fix {
+                     Pill(title: way.title, wide: true, loud: true) { fix(way) }
+-                    if !problem.isFinal { Pill(title: "Try again", wide: true) { attempt += 1 } }
++                    if !problem.isFinal { Pill(title: "重试", wide: true) { attempt += 1 } }
+                 } else if !problem.isFinal {
+-                    Pill(title: "Try again", wide: true, loud: true) { attempt += 1 }
++                    Pill(title: "重试", wide: true, loud: true) { attempt += 1 }
+                 }
+                 HStack(spacing: 0) {
+-                    QuietButton(title: hasCopied ? "Copied" : "Copy log", icon: hasCopied ? "check" : "copy") {
++                    QuietButton(title: hasCopied ? "已复制" : "复制日志", icon: hasCopied ? "check" : "copy") {
+                         UIPasteboard.general.string = log.exportText
+                         hasCopied = true
+                     }
+-                    QuietButton(title: "Close") { dismiss() }
++                    QuietButton(title: "关闭") { dismiss() }
+                 }
+             }
+         }
+diff --git a/Freeside/Pairing/PairingTalk.swift b/Freeside/Pairing/PairingTalk.swift
+index e88b71c..81c0514 100644
+--- a/Freeside/Pairing/PairingTalk.swift
++++ b/Freeside/Pairing/PairingTalk.swift
+@@ -11,7 +11,7 @@ nonisolated struct PairingTalk {
+ 
+     struct Failure: Error { let place: String }
+ 
+-    /// Stands in Settings: "Pair with Freeside".
++    /// Stands in Settings: "与 Freeside 配对".
+     static let name = "Freeside"
+     /// iOS only pairs with computers, so it has to be one.
+     private static let model = "Mac17,7"
+diff --git a/Freeside/Screens/AccountPage.swift b/Freeside/Screens/AccountPage.swift
+index 27639ee..c1f927d 100644
+--- a/Freeside/Screens/AccountPage.swift
++++ b/Freeside/Screens/AccountPage.swift
+@@ -29,23 +29,23 @@ struct AccountPage: View {
+             CertificateCard(sheet: $certificate)
+             if account.isSignedIn { profileList }
+             phone
+-            GroupCard(title: "Signing in") {
+-                NavigationLink { ServersPage() } label: { link("server", "Sign-in servers", SignInServers.shared.chosenName) }
++            GroupCard(title: "登录中") {
++                NavigationLink { ServersPage() } label: { link("server", "登录服务器", SignInServers.shared.chosenName) }
+                     .buttonStyle(Pressable())
+             }
+             if account.isSignedIn {
+-                QuietButton(title: "Sign out", color: Palette.fail) { popup = signOut }
++                QuietButton(title: "退出登录", color: Palette.fail) { popup = signOut }
+             }
+         }
+         .animation(Motion.glide, value: profiles.all)
+         .animation(Motion.glide, value: account.email)
+         .padding(.top, 8)
+-        .page("Account")
++        .page("账号")
+         .task(id: account.email) { await account.refresh() }
+         .popup($popup)
+         .undoBar(gone) { gone = nil }
+         .sheet(isPresented: $isSigningIn, onDismiss: finishSigningIn) { ProfileSheet(app: app, isSure: true) { made = $0 } }
+-        .sheet(isPresented: $isPairing, onDismiss: { if pairing.isKnown, pairing.hasFile { gone = Gone(text: "Freeside knows this iPhone now", isGood: true) } }) { PairingSheet() }
++        .sheet(isPresented: $isPairing, onDismiss: { if pairing.isKnown, pairing.hasFile { gone = Gone(text: "Freeside 现在认识这台 iPhone了", isGood: true) } }) { PairingSheet() }
+         .sheet(item: $creating, onDismiss: offerNewProfile) { app in
+             ProfileSheet(app: app) { made = $0 }.onAppear { (last, made) = (app, nil) }
+         }
+@@ -66,9 +66,9 @@ struct AccountPage: View {
+             .frame(maxWidth: .infinity)
+ 
+             QuickFacts(facts: [
+-                .init(label: "Account", value: account.hasLimit ? "Free" : "Paid"),
+-                .init(label: "App IDs left", value: !account.hasLimit ? "No limit" : account.isKnown ? "\(account.left)" : "–"),
+-                .init(label: profiles.all.count == 1 ? "Profile" : "Profiles", value: "\(profiles.all.count)")
++                .init(label: "账号", value: account.hasLimit ? "Free" : "Paid"),
++                .init(label: "剩余 App ID", value: !account.hasLimit ? "无限制" : account.isKnown ? "\(account.left)" : "–"),
++                .init(label: profiles.all.count == 1 ? "描述文件" : "Profiles", value: "\(profiles.all.count)")
+             ], isGlass: false)
+ 
+             GroupCard(title: "Apple ID") {
+@@ -84,9 +84,9 @@ struct AccountPage: View {
+         VStack(spacing: 22) {
+             VStack(spacing: 6) {
+                 Avatar(size: 76).padding(.bottom, 8)
+-                Text("Sign in to use profiles").font(.title2.weight(.semibold)).foregroundStyle(Palette.ink)
++                Text("登录以使用描述文件").font(.title2.weight(.semibold)).foregroundStyle(Palette.ink)
+                     .accessibilityAddTraits(.isHeader)
+-                Text("This is optional and your apps install without it").style(.line, Palette.quiet)
++                Text("这是可选的，没有也能装").style(.line, Palette.quiet)
+             }
+             .multilineTextAlignment(.center)
+             .fixedSize(horizontal: false, vertical: true)
+@@ -94,14 +94,14 @@ struct AccountPage: View {
+             .padding(.top, 6)
+ 
+             GroupCard {
+-                Row(icon: "verified", title: "Your app gets its own profile", line: "Apple creates it for \(app?.shownName ?? "you")") { EmptyView() }
++                Row(icon: "verified", title: "你的应用有自己的描述文件", line: "Apple creates it for \(app?.shownName ?? "you")") { EmptyView() }
+                 Row(icon: "tweak", title: "More things work", line: "Like Now Playing and saved passwords") { EmptyView() }
+                 Row(icon: "account", title: "Any free Apple ID is enough", line: "It covers \(AppleAccount.limit) new App IDs every 7 days") { EmptyView() }
+             }
+ 
+             VStack(spacing: 10) {
+-                Pill(title: "Sign in with Apple ID", icon: "apple", wide: true, loud: true) { isSigningIn = true }
+-                Text("Your password goes straight to Apple and is never saved")
++                Pill(title: "用 Apple ID 登录", icon: "apple", wide: true, loud: true) { isSigningIn = true }
++                Text("密码直达 Apple，绝不保存")
+                     .font(.footnote).foregroundStyle(Palette.quiet).multilineTextAlignment(.center)
+                     .fixedSize(horizontal: false, vertical: true)
+             }
+@@ -110,12 +110,12 @@ struct AccountPage: View {
+ 
+     /// Never shows the ID itself.
+     private var phone: some View {
+-        GroupCard(title: "This iPhone") {
++        GroupCard(title: "这台 iPhone") {
+             Button { if pairing.hasFile { popup = changePairing } else { isPairing = true } } label: {
+-                Row(icon: "phone", title: "Pairing file",
+-                    line: pairing.isKnown ? "Freeside knows this iPhone" : "Only for your own profiles") {
++                Row(icon: "phone", title: "配对文件",
++                    line: pairing.isKnown ? "Freeside 认识这台 iPhone" : "仅用于你自己的描述文件") {
+                     HStack(spacing: 6) {
+-                        if pairing.isKnown { Icon("check", size: 19).foregroundStyle(Palette.good) } else { Text("Not yet").style(.row, Palette.quiet) }
++                        if pairing.isKnown { Icon("check", size: 19).foregroundStyle(Palette.good) } else { Text("还没有").style(.row, Palette.quiet) }
+                         Chevron()
+                     }
+                 }
+@@ -125,11 +125,11 @@ struct AccountPage: View {
+     }
+ 
+     private var changePairing: Popup {
+-        Popup(icon: "phone", color: Palette.steel, title: "Your pairing file", text: "It only stops working when you reset your iPhone or change its passcode", choices: [
+-            .init(title: "Make a new one") { isPairing = true },
+-            .init(title: "Remove it", icon: "trash", look: .second) {
++        Popup(icon: "phone", color: Palette.steel, title: "你的配对文件", text: "只有重置 iPhone 或改密码时才会失效", choices: [
++            .init(title: "新建一个") { isPairing = true },
++            .init(title: "移除它", icon: "trash", look: .second) {
+                 pairing.remove()
+-                gone = Gone(text: "The pairing file is gone", isGood: true)
++                gone = Gone(text: "配对文件不见了", isGood: true)
+             }
+         ])
+     }
+@@ -151,10 +151,10 @@ struct AccountPage: View {
+ 
+     private var signOut: Popup {
+         Popup(
+-            icon: "account", color: Palette.steel, title: "Sign out?", text: "Your apps and profiles stay. You only sign in again for new profiles",
+-            choices: [.init(title: "Sign out") {
++            icon: "account", color: Palette.steel, title: "退出登录？", text: "应用和描述文件都在。只有新建描述文件时才需重新登录",
++            choices: [.init(title: "退出登录") {
+                 account.signOut()
+-                gone = Gone(text: "You're signed out", isGood: true)
++                gone = Gone(text: "你已退出登录", isGood: true)
+             }]
+         )
+     }
+@@ -164,7 +164,7 @@ struct AccountPage: View {
+     private var profileList: some View {
+         GroupCard(title: "Profiles") {
+             ForEach(profiles.all) { profile in
+-                AppRow(art: library.art(of: profile.name), name: profile.name, title: profile.name, line: profile.fitsAnyApp ? "Fits any app" : profile.appID) {
++                AppRow(art: library.art(of: profile.name), name: profile.name, title: profile.name, line: profile.fitsAnyApp ? "适合任何应用" : profile.appID) {
+                     Button { remove(profile) } label: {
+                         Icon("trash", size: 20).foregroundStyle(Palette.quiet).frame(width: 44, height: 44)
+                     }
+@@ -177,7 +177,7 @@ struct AccountPage: View {
+                 Menu {
+                     ForEach(without) { app in Button(app.shownName) { creating = app } }
+                 } label: {
+-                    Row(icon: "plus", iconColor: Palette.steel, title: "Create a profile") { EmptyView() }
++                    Row(icon: "plus", iconColor: Palette.steel, title: "创建描述文件") { EmptyView() }
+                 }
+             }
+         }
+diff --git a/Freeside/Screens/AddSourceSheet.swift b/Freeside/Screens/AddSourceSheet.swift
+index 98c7611..5342ead 100644
+--- a/Freeside/Screens/AddSourceSheet.swift
++++ b/Freeside/Screens/AddSourceSheet.swift
+@@ -21,7 +21,7 @@ struct AddSourceSheet: View {
+     var body: some View {
+         FittedSheet {
+             VStack(spacing: 20) {
+-                if found == nil { SheetHeader(title: "Add a source", text: problem ?? "Paste its link here", isProblem: problem != nil) }
++                if found == nil { SheetHeader(title: "添加源", text: problem ?? "把链接粘贴到这里", isProblem: problem != nil) }
+                 if let found { preview(found) } else { entry }
+             }
+         }
+@@ -50,7 +50,7 @@ struct AddSourceSheet: View {
+                 } else {
+                     Button { address = "" } label: { Icon("close", size: 18).foregroundStyle(Palette.quiet).frame(width: 44, height: 44) }
+                         .buttonStyle(Pressable())
+-                        .accessibilityLabel("Clear")
++                        .accessibilityLabel("清除")
+                 }
+             }
+             .padding(.leading, 18)
+@@ -61,7 +61,7 @@ struct AddSourceSheet: View {
+             // Stays while something is typed. Going away it would make the sheet jump with the first letter.
+             if !suggestions.isEmpty {
+                 VStack(alignment: .leading, spacing: 0) {
+-                    Text("Good ones to add").style(.label, Palette.quiet).padding(.leading, 18).padding(.top, 6)
++                    Text("值得添加的").style(.label, Palette.quiet).padding(.leading, 18).padding(.top, 6)
+                     ForEach(suggestions) { suggestion in
+                         Button {
+                             address = suggestion.address
+@@ -76,7 +76,7 @@ struct AddSourceSheet: View {
+                 .disabled(isReading)
+             }
+ 
+-            Pill(title: isReading ? "Checking" : "Continue", wide: true, loud: true, action: look)
++            Pill(title: isReading ? "检查中" : "Continue", wide: true, loud: true, action: look)
+                 .disabled(address.isEmpty || isReading)
+                 .padding(.top, 4)
+         }
+@@ -92,15 +92,15 @@ struct AddSourceSheet: View {
+                 }
+                 .frame(maxWidth: .infinity, alignment: .leading)
+             }
+-            Note(icon: "warning", color: Palette.warn, text: "Only add sources you trust", more: "Apple doesn't check these apps")
++            Note(icon: "warning", color: Palette.warn, text: "只添加你信任的源", more: "Apple 不检查这些应用")
+                 .softBox()
+             VStack(spacing: 4) {
+-                Pill(title: "Add source", wide: true, loud: true) {
++                Pill(title: "添加源", wide: true, loud: true) {
+                     library.add(source)
+                     apps.checkSourceUpdates(library.sources)
+                     dismiss()
+                 }
+-                QuietButton(title: "Back") { found = nil }
++                QuietButton(title: "返回") { found = nil }
+             }
+         }
+     }
+diff --git a/Freeside/Screens/AppFilesPage.swift b/Freeside/Screens/AppFilesPage.swift
+index 71688ad..534eeb9 100644
+--- a/Freeside/Screens/AppFilesPage.swift
++++ b/Freeside/Screens/AppFilesPage.swift
+@@ -186,9 +186,9 @@ nonisolated enum AppFiles {
+         let fm = FileManager.default
+         var isDir: ObjCBool = false
+         guard fm.fileExists(atPath: directory.path, isDirectory: &isDir) else {
+-            return Listing(entries: [], error: "This folder is not there anymore")
++            return Listing(entries: [], error: "此文件夹已不存在")
+         }
+-        guard isDir.boolValue else { return Listing(entries: [], error: "Not a folder") }
++        guard isDir.boolValue else { return Listing(entries: [], error: "不是文件夹") }
+         let keys: [URLResourceKey] = [.isDirectoryKey, .isSymbolicLinkKey, .fileSizeKey, .contentModificationDateKey]
+         do {
+             let urls = try fm.contentsOfDirectory(at: directory, includingPropertiesForKeys: keys, options: [.skipsHiddenFiles])
+@@ -639,35 +639,35 @@ struct AppFilesPage: View {
+         VStack(spacing: 22) {
+             if !device.hasDeviceAccess {
+                 VStack(spacing: 10) {
+-                    Note(icon: "access", color: Palette.steel, text: "Start Device Access to see and clear the files in another app")
++                    Note(icon: "access", color: Palette.steel, text: "启动设备访问以查看和清除其他应用的文件")
+                         .padding(.horizontal, 18)
+-                    Pill(title: "Start Device Access", icon: "access", wide: true, loud: true) {
++                    Pill(title: "启动设备访问", icon: "access", wide: true, loud: true) {
+                         show(SigningIdentityStatus.current().ready ? .verify : .signing)
+                     }
+                 }
+             }
+ 
+-            GroupCard(title: "App Data") {
++            GroupCard(title: "应用数据") {
+                 if let dataURL {
+                     NavigationLink {
+-                        AppFolderPage(appName: app.shownName, root: dataURL, title: "App Data")
++                        AppFolderPage(appName: app.shownName, root: dataURL, title: "应用数据")
+                     } label: {
+-                        Row(icon: "folder", title: "Browse files", line: dataSize.map { AppFiles.sizeText($0) } ?? "Loading…") { Chevron() }
++                        Row(icon: "folder", title: "浏览文件", line: dataSize.map { AppFiles.sizeText($0) } ?? "Loading…") { Chevron() }
+                     }
+                     .buttonStyle(Pressable())
+                 } else if isLoading && device.hasDeviceAccess {
+-                    Row(icon: "folder", title: "Looking for app data…") { ProgressView().controlSize(.small) }
++                    Row(icon: "folder", title: "正在查找应用数据…") { ProgressView().controlSize(.small) }
+                 } else {
+-                    Row(icon: "folder", title: "App data", line: device.hasDeviceAccess ? "No data folder found" : "Starts with Device Access") { EmptyView() }
++                    Row(icon: "folder", title: "应用数据", line: device.hasDeviceAccess ? "没找到数据文件夹" : "随设备访问启动") { EmptyView() }
+                 }
+             }
+ 
+             if let bundleURL {
+-                GroupCard(title: "App Bundle") {
++                GroupCard(title: "应用包") {
+                     NavigationLink {
+-                        AppFolderPage(appName: app.shownName, root: bundleURL, title: "App Bundle", readOnly: true)
++                        AppFolderPage(appName: app.shownName, root: bundleURL, title: "应用包", readOnly: true)
+                     } label: {
+-                        Row(icon: "folder", title: "Browse bundle", line: "Read only") { Chevron() }
++                        Row(icon: "folder", title: "浏览包", line: "只读") { Chevron() }
+                     }
+                     .buttonStyle(Pressable())
+                 }
+@@ -675,7 +675,7 @@ struct AppFilesPage: View {
+ 
+         }
+         .padding(.top, 8)
+-        .page("Files")
++        .page("文件")
+         .task(id: reloads) { await load() }
+         .onChange(of: device.verification) { _, _ in Task { await load() } }
+     }
+@@ -746,7 +746,7 @@ struct AppFolderPage: View {
+                 VStack(spacing: 10) {
+                     Note(icon: "access", color: Palette.steel, text: "Start Device Access to see the files in another app")
+                         .padding(.horizontal, 18)
+-                    Pill(title: "Start Device Access", icon: "access", wide: true, loud: true) {
++                    Pill(title: "启动设备访问", icon: "access", wide: true, loud: true) {
+                         show(SigningIdentityStatus.current().ready ? .verify : .signing)
+                     }
+                 }
+@@ -759,11 +759,11 @@ struct AppFolderPage: View {
+                         .padding(.horizontal, 18)
+                 }
+                 if entries.count > 12 {
+-                    SearchBar(prompt: "Search this folder", text: $search)
++                    SearchBar(prompt: "搜索此文件夹", text: $search)
+                 }
+                 if shownEntries.isEmpty && !isLoading {
+-                    Nothing(icon: "folder", title: entries.isEmpty ? "This folder is empty" : "Nothing matches",
+-                            text: entries.isEmpty ? (readOnly ? "Nothing to show here" : "Nothing is saved here right now") : "Try another name")
++                    Nothing(icon: "folder", title: entries.isEmpty ? "此文件夹是空的" : "没有匹配的",
++                            text: entries.isEmpty ? (readOnly ? "Nothing to show here" : "Nothing is saved here right now") : "换个名字")
+                         .padding(.top, 30)
+                 } else {
+                     LazyVStack(spacing: 0) {
+@@ -843,7 +843,7 @@ struct AppFolderPage: View {
+         }
+         .contextMenu {
+             if !readOnly {
+-                Button(role: .destructive) { askDelete(entry) } label: { Label("Delete", image: "Icons/trash") }
++                Button(role: .destructive) { askDelete(entry) } label: { Label("删除", image: "Icons/trash") }
+             }
+         }
+     }
+@@ -884,7 +884,7 @@ struct AppFolderPage: View {
+             text: entry.isDirectory ? "This folder and everything inside it is removed permanently"
+                                     : "This file is removed permanently",
+             detail: entry.url.path,
+-            choices: [.init(title: "Delete", icon: "trash", look: .danger) { delete(entry) }]
++            choices: [.init(title: "删除", icon: "trash", look: .danger) { delete(entry) }]
+         )
+     }
+ 
+@@ -953,13 +953,13 @@ private struct FilePreviewSheet: View {
+                                 .textSelection(.enabled)
+                                 .frame(maxWidth: .infinity, alignment: .leading)
+                             if truncated {
+-                                Text("Only the beginning of this file is shown").style(.line, Palette.warn)
++                                Text("只显示文件开头").style(.line, Palette.warn)
+                             }
+                         }
+                         .padding(16)
+                         .onCard()
+                     case .other:
+-                        Nothing(icon: "folder", title: entry.name, text: "No preview for this kind of file")
++                        Nothing(icon: "folder", title: entry.name, text: "此文件无法预览")
+                             .padding(.top, 60)
+                     case .none:
+                         ProgressView().padding(.top, 80)
+@@ -972,7 +972,7 @@ private struct FilePreviewSheet: View {
+             .toolbarTitleDisplayMode(.inline)
+             .toolbar {
+                 ToolbarItem(placement: .confirmationAction) {
+-                    Button("Done") { dismiss() }
++                    Button("完成") { dismiss() }
+                 }
+             }
+         }
+diff --git a/Freeside/Screens/AppPage.swift b/Freeside/Screens/AppPage.swift
+index 613ff6d..6eb6319 100644
+--- a/Freeside/Screens/AppPage.swift
++++ b/Freeside/Screens/AppPage.swift
+@@ -78,7 +78,7 @@ struct AppPage: View {
+             news
+             if app.isInstalled, app.update == nil,
+                let saved = library.rememberedOptions(matching: app), saved.isChanged {
+-                Note(icon: "check", color: Palette.steel, text: "Your install options are saved", more: saved.settingSummary)
++                Note(icon: "check", color: Palette.steel, text: "安装选项已保存", more: saved.settingSummary)
+                     .padding(.horizontal, 18)
+             }
+ 
+@@ -87,7 +87,7 @@ struct AppPage: View {
+                 if let developer { fact("developer", "Developer", developer) }
+                 if !app.build.isEmpty, app.build != app.version { fact("version", "Build", app.build) }
+                 if let released { fact("clock", "Released", released) }
+-                if !app.isInstalled, let added = app.added { fact("calendar", "Added", added) }
++                if !app.isInstalled, let added = app.added { fact("calendar", "已添加", added) }
+                 if !app.isInstalled { fact("id", "Bundle ID", app.shownBundle, color: Palette.lightSteel, copies: true) }
+             }
+ 
+@@ -110,23 +110,23 @@ struct AppPage: View {
+     /// See the files an installed app saved, preview images and text, and clear its cache or all of its data.
+     private var filesCard: some View {
+         VStack(spacing: 10) {
+-            GroupCard(title: "Files") {
++            GroupCard(title: "文件") {
+                 NavigationLink { AppFilesPage(app: app) } label: {
+-                    Row(icon: "folder", title: "View files", line: "App data and app bundle") { Chevron() }
++                    Row(icon: "folder", title: "查看文件", line: "应用数据与应用包") { Chevron() }
+                 }
+                 .buttonStyle(Pressable())
+                 Button { askClear(.cache) } label: {
+-                    Row(icon: "trash", title: "Clear cache", line: "Images and temporary files") { EmptyView() }
++                    Row(icon: "trash", title: "清除缓存", line: "图片和临时文件") { EmptyView() }
+                 }
+                 .buttonStyle(Pressable())
+                 Button { askClear(.data) } label: {
+-                    Row(icon: "trash", iconColor: Palette.fail, title: "Clear all data", titleColor: Palette.fail,
+-                        line: "Saved files, settings and login") { EmptyView() }
++                    Row(icon: "trash", iconColor: Palette.fail, title: "清除全部数据", titleColor: Palette.fail,
++                        line: "已存文件、设置和登录") { EmptyView() }
+                 }
+                 .buttonStyle(Pressable())
+             }
+             if !device.hasDeviceAccess {
+-                Note(icon: "access", color: Palette.steel, text: "Device Access starts first")
++                Note(icon: "access", color: Palette.steel, text: "先启动设备访问")
+                     .padding(.horizontal, 18)
+             }
+         }
+@@ -146,7 +146,7 @@ struct AppPage: View {
+             text: isCache ? "The app is closed first. Cached images and temporary files are downloaded again when needed. Logins and saved data stay"
+                           : "The app is closed first. Everything the app saved is removed: files, images, settings, cache and login. The app stays installed",
+             detail: app.shownBundle,
+-            choices: [.init(title: isCache ? "Clear cache" : "Clear all data", icon: "trash", look: .danger) { clear(mode) }]
++            choices: [.init(title: isCache ? "清除缓存" : "清除全部数据", icon: "trash", look: .danger) { clear(mode) }]
+         )
+     }
+ 
+@@ -189,10 +189,10 @@ struct AppPage: View {
+     /// When a profile expires is never shown. The user does not want that in Freeside.
+     private var facts: [QuickFacts.Fact] {
+         var facts: [QuickFacts.Fact] = []
+-        if !app.version.isEmpty { facts.append(.init(label: "Version", value: app.version)) }
++        if !app.version.isEmpty { facts.append(.init(label: "版本", value: app.version)) }
+         if let size = app.size ?? pendingUpdate?.size ?? known?.size { facts.append(.init(label: "Size", value: size)) }
+         if app.isInstalled, let added = app.added {
+-            facts.append(.init(label: "Added", value: added))
++            facts.append(.init(label: "已添加", value: added))
+         } else if let minimum = app.minimum ?? pendingUpdate?.minimum ?? known?.minimum {
+             facts.append(.init(label: "Needs", value: "iOS \(minimum)"))
+         }
+@@ -218,7 +218,7 @@ struct AppPage: View {
+         let about = (app.about ?? pendingUpdate?.about ?? known?.about ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+         if !tagline.isEmpty || !about.isEmpty {
+             VStack(alignment: .leading, spacing: 8) {
+-                Text("About").style(.label, Palette.quiet).accessibilityAddTraits(.isHeader)
++                Text("关于").style(.label, Palette.quiet).accessibilityAddTraits(.isHeader)
+                 if !tagline.isEmpty {
+                     Text(tagline).style(.row).fontWeight(.medium).fixedSize(horizontal: false, vertical: true)
+                 }
+@@ -244,7 +244,7 @@ struct AppPage: View {
+                     }
+                     if !text.isEmpty { LongText(text: text) }
+                     if isUpdate, let saved = library.rememberedOptions(matching: app) {
+-                        Note(icon: "check", color: Palette.steel, text: "Your install options stay the same", more: saved.settingSummary)
++                        Note(icon: "check", color: Palette.steel, text: "安装选项保持不变", more: saved.settingSummary)
+                     }
+                 }
+                 .padding(.horizontal, 18)
+@@ -255,19 +255,19 @@ struct AppPage: View {
+ 
+     private var identity: some View {
+         VStack(spacing: 10) {
+-            GroupCard(title: "Identity") {
++            GroupCard(title: "身份") {
+                 fact("id", "Bundle ID", app.shownBundle, color: Palette.lightSteel, copies: true)
+-                if app.signedAppIDMismatch { fact("key", "Signed as", app.signedAppIDShort, color: Palette.warn, copies: true) }
++                if app.signedAppIDMismatch { fact("key", "登录为", app.signedAppIDShort, color: Palette.warn, copies: true) }
+                 if !effectiveTeam.isEmpty { fact("developer", "Team ID", effectiveTeam, copies: true) }
+-                if !profile.isEmpty { fact("verified", "Profile", profile, copies: true) }
++                if !profile.isEmpty { fact("verified", "描述文件", profile, copies: true) }
+             }
+             if app.signedAppIDMismatch {
+                 Note(icon: "warning", color: Palette.warn,
+-                     text: "Now Playing and saved passwords may not work because the two IDs differ",
++                     text: "两个 ID 不同，正在播放和已存密码可能用不了",
+                      more: mismatchFix)
+                     .padding(.horizontal, 18)
+                 if let profile = profileForMismatch {
+-                    Pill(title: "Use profile App ID and update", icon: "update", wide: true) {
++                    Pill(title: "使用描述文件 App ID 并更新", icon: "update", wide: true) {
+                         matchProfileAppID(profile)
+                     }
+                     .padding(.horizontal, 18)
+@@ -296,16 +296,16 @@ struct AppPage: View {
+     private var mismatchFix: String? {
+         if isFreeside { return nil }
+         if app.options.matchesProfileAppID {
+-            return "Update it so its Bundle ID matches its Signed App ID"
++            return "更新它，让 Bundle ID 与签名 App ID 一致"
+         }
+         if profileForMismatch != nil {
+-            return "Turn on Use profile App ID in Install options and update it so its Bundle ID matches"
++            return "在安装选项开启“使用描述文件 App ID”并更新，让 Bundle ID 一致"
+         }
+         let profileID = DeviceService.signingProfileAppID()
+         if !profileID.isEmpty, !InstallOptions.profileMatches(bundle: app.bundle, profileID: profileID) {
+-            return "Your profile is for another App ID so import a profile for this app"
++            return "描述文件是别的 App ID 的，导入此应用的描述文件"
+         }
+-        return "Use profile App ID in Install options fixes this"
++        return "在安装选项开启“使用描述文件 App ID”可解决"
+     }
+ 
+     /// Turns on Use profile App ID for this app and runs the data-preserving
+@@ -327,25 +327,25 @@ struct AppPage: View {
+                 let match = matchingInstall
+                 let incoming = app.shownVersion.isEmpty ? app.version : app.shownVersion
+                 let isNewer = match.map { AppLibrary.isNewer(incoming, than: $0.version) } ?? false
+-                let label = match == nil ? "Install" : isNewer ? "Update" : "Install again"
++                let label = match == nil ? "安装" : isNewer ? "更新" : "重新安装"
+                 Pill(title: label, icon: isNewer ? "update" : "install", wide: true, loud: true) {
+                     show(.run(app, isNewer ? .update : .install))
+                 }
+             } else if app.update != nil {
+                 HStack(spacing: 10) {
+-                    Pill(title: "Open", icon: "open", wide: true, action: open)
+-                    Pill(title: "Update", icon: "update", wide: true, loud: true) { show(.run(app, .update)) }
++                    Pill(title: "打开", icon: "open", wide: true, action: open)
++                    Pill(title: "更新", icon: "update", wide: true, loud: true) { show(.run(app, .update)) }
+                 }
+             } else if app.needsAccess, !device.isRunning {
+-                Pill(title: "Start Device Access", icon: "access", wide: true, loud: true) {
++                Pill(title: "启动设备访问", icon: "access", wide: true, loud: true) {
+                     show(SigningIdentityStatus.current().ready ? .verify : .signing)
+                 }
+-                Pill(title: "Open anyway", wide: true, action: open)
++                Pill(title: "仍然打开", wide: true, action: open)
+             } else {
+-                Pill(title: "Open", icon: "open", wide: true, loud: true, action: open)
++                Pill(title: "打开", icon: "open", wide: true, loud: true, action: open)
+             }
+             if app.hasOpenChanges {
+-                Note(icon: "info", color: Palette.steel, text: app.update == nil ? "Install it again from Install options and your changes show up" : "Update it and your changes show up")
++                Note(icon: "info", color: Palette.steel, text: app.update == nil ? "从安装选项重新安装后更改生效" : "更新后更改生效")
+                     .padding(.horizontal, 18)
+                     .padding(.vertical, 2)
+             }
+@@ -358,7 +358,7 @@ struct AppPage: View {
+                             let added = library.add(app)
+                             show(.shared(added))
+                         }
+-                        .accessibilityLabel("Add to library")
++                        .accessibilityLabel("加入资料库")
+                     }
+                 }
+             }
+@@ -369,7 +369,7 @@ struct AppPage: View {
+         NavigationLink { OptionsPage(app: app, options: options) } label: {
+             HStack(spacing: 8) {
+                 Icon("options", size: 20)
+-                Text(isSaved ? "Install options" : "Options").font(.body.weight(.semibold))
++                Text(isSaved ? "安装选项" : "Options").font(.body.weight(.semibold))
+                 if app.options.isChanged, !app.isInstalled { Text(app.options.summary).style(.line, Palette.quiet) }
+             }
+             .foregroundStyle(Palette.ink)
+@@ -387,7 +387,7 @@ struct AppPage: View {
+         let layout = textSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
+         return layout {
+             if app.canBeChanged { optionsLink }
+-            Pill(title: "Uninstall", icon: "trash", wide: true, color: Palette.fail) { remove(app) }
++            Pill(title: "卸载", icon: "trash", wide: true, color: Palette.fail) { remove(app) }
+         }
+     }
+ 
+@@ -409,7 +409,7 @@ struct AppPage: View {
+         } else if isSaved {
+             Group {
+                 if app.isInstalled { manage } else {
+-                    QuietButton(title: "Delete from library", icon: "trash", color: Palette.fail) { remove(app) }
++                    QuietButton(title: "从资料库删除", icon: "trash", color: Palette.fail) { remove(app) }
+                 }
+             }
+             .popup($popup)
+@@ -442,7 +442,7 @@ struct AppPage: View {
+     }
+ 
+     private var kind: String {
+-        app.freesideInstalled ? "Freesided" : app.sideloaded ? "Sideloaded" : "App Store or system"
++        app.freesideInstalled ? "Freeside 接管" : app.sideloaded ? "侧载" : "App Store or system"
+     }
+ 
+     /// The part of the profile's name that says something.
+diff --git a/Freeside/Screens/AppsView.swift b/Freeside/Screens/AppsView.swift
+index f8c49fd..a162526 100644
+--- a/Freeside/Screens/AppsView.swift
++++ b/Freeside/Screens/AppsView.swift
+@@ -1,15 +1,15 @@
+ import SwiftUI
+ 
+ struct AppsView: View {
+-    enum Shelf: String, CaseIterable { case installed = "Installed", saved = "Not installed", updates = "Updates" }
++    enum Shelf: String, CaseIterable { case installed = "已安装", saved = "未安装", updates = "更新" }
+ 
+     /// Which kind of installed app to show.
+     enum Filter: String, CaseIterable {
+-        case sideloadedBoth = "Sideloaded & Freesided"
+-        case sideloaded = "Sideloaded"
+-        case freeside = "Freesided"
+-        case all = "All apps"
+-        case other = "App Store and system"
++        case sideloadedBoth = "侧载与 Freeside 接管"
++        case sideloaded = "侧载"
++        case freeside = "Freeside 接管"
++        case all = "全部应用"
++        case other = "App Store 与系统"
+ 
+         /// What the page opens with. The icon is only steel when something else is chosen.
+         static let start = Filter.sideloadedBoth
+@@ -70,8 +70,8 @@ struct AppsView: View {
+ 
+     var body: some View {
+         VStack(alignment: .leading, spacing: 16) {
+-            if canSearch { SearchBar(prompt: "Search your apps", text: $search) }
+-            Picker("Show", selection: Bindable(library).shelf) {
++            if canSearch { SearchBar(prompt: "搜索你的应用", text: $search) }
++            Picker("显示", selection: Bindable(library).shelf) {
+                 ForEach(Shelf.allCases, id: \.self) { Text($0.rawValue) }
+             }
+             .pickerStyle(.segmented)
+@@ -81,7 +81,7 @@ struct AppsView: View {
+                 HStack {
+                     Text("\(apps.count) updates").style(.label, Palette.quiet)
+                     Spacer()
+-                    Pill(title: "Update all", loud: true) { show(.updateAll) }
++                    Pill(title: "全部更新", loud: true) { show(.updateAll) }
+                 }
+                 .padding(.leading, 18)
+             }
+@@ -92,7 +92,7 @@ struct AppsView: View {
+             }
+         }
+         .padding(.top, 8)
+-        .page("Apps", isTab: true)
++        .page("应用", isTab: true)
+         .refreshable {
+             await library.reload()
+             await sources.refresh()
+@@ -117,19 +117,19 @@ struct AppsView: View {
+                 ToolbarItemGroup(placement: .topBarTrailing) {
+                     if canFilter {
+                         Menu {
+-                            Picker("Filter", selection: $filter.animation(Motion.glide)) {
++                            Picker("筛选", selection: $filter.animation(Motion.glide)) {
+                                 ForEach(Filter.allCases, id: \.self) { Label($0.rawValue, image: "Icons/\($0.icon)") }
+                             }
+                         } label: {
+                             Icon("filter").foregroundStyle(filter == .start ? Palette.ink : Palette.steel)
+                         }
+-                        .accessibilityLabel("Filter")
++                        .accessibilityLabel("筛选")
+                         .accessibilityValue(filter.rawValue)
+                     }
+                     if !library.installed.isEmpty {
+-                        Button { show(.refreshAll) } label: { Icon("refresh") }.accessibilityLabel("Refresh all")
++                        Button { show(.refreshAll) } label: { Icon("refresh") }.accessibilityLabel("全部刷新")
+                     }
+-                    Button { show(.file) } label: { Icon("plus") }.accessibilityLabel("Add an IPA")
++                    Button { show(.file) } label: { Icon("plus") }.accessibilityLabel("添加 IPA")
+                 }
+             }
+         }
+@@ -164,39 +164,39 @@ struct AppsView: View {
+     /// Holding a card reaches everything without opening the page.
+     @ViewBuilder private func shortcuts(_ app: AppItem) -> some View {
+         if !app.isInstalled {
+-            Button { show(.run(app, .install)) } label: { Label("Install", image: "Icons/install") }
++            Button { show(.run(app, .install)) } label: { Label("安装", image: "Icons/install") }
+         } else if app.update != nil {
+-            Button { show(.run(app, .update)) } label: { Label("Update", image: "Icons/update") }
++            Button { show(.run(app, .update)) } label: { Label("更新", image: "Icons/update") }
+         }
+-        Button { UIPasteboard.general.string = app.shownBundle } label: { Label("Copy Bundle ID", image: "Icons/copy") }
++        Button { UIPasteboard.general.string = app.shownBundle } label: { Label("复制 Bundle ID", image: "Icons/copy") }
+         if !app.isFreeside {
+             Button(role: .destructive) { askToRemove(app) } label: {
+-                Label(app.isInstalled ? "Uninstall" : "Delete from library", image: "Icons/trash")
++                Label(app.isInstalled ? "卸载" : "从资料库删除", image: "Icons/trash")
+             }
+         }
+     }
+ 
+     private var nothing: Nothing {
+-        if canSearch, !search.isEmpty { return Nothing(icon: "search", title: "Nothing found", text: "Try another name or bundle ID") }
++        if canSearch, !search.isEmpty { return Nothing(icon: "search", title: "没找到", text: "换个名字或 Bundle ID") }
+         // Only blame the filter when it really hides something.
+         if canFilter, !(shelf == .updates ? library.updates : library.installed).isEmpty {
+             let (title, text) = switch filter {
+-            case .sideloadedBoth, .sideloaded: ("No sideloaded apps", "Apps you sideload show up here")
+-            case .freeside: ("No Freesided apps", "Apps you install with Freeside show up here")
+-            case .all, .other: ("Nothing here", "None of your apps match this filter")
++            case .sideloadedBoth, .sideloaded: ("没有侧载应用", "侧载的应用会显示在这里")
++            case .freeside: ("没有 Freeside 接管的应用", "用 Freeside 装的应用会显示在这里")
++            case .all, .other: ("这里没有", "没有应用符合此筛选")
+             }
+             return Nothing(
+                 icon: "filter", title: title, text: text,
+-                button: ("Show all apps", { withAnimation(Motion.glide) { filter = .all } })
++                button: ("显示全部应用", { withAnimation(Motion.glide) { filter = .all } })
+             )
+         }
+         return switch shelf {
+         case .installed:
+-            Nothing(icon: "apps", title: "No apps yet", text: "Install one and it shows up here", button: ("Add an IPA", { show(.file) }))
++            Nothing(icon: "apps", title: "还没有应用", text: "装一个就会显示在这里", button: ("添加 IPA", { show(.file) }))
+         case .saved:
+-            Nothing(icon: "folder", title: "Your library is empty", text: "Share an IPA to Freeside and it shows up here", button: ("Add an IPA", { show(.file) }))
++            Nothing(icon: "folder", title: "资料库是空的", text: "把 IPA 共享给 Freeside，它会显示在这里", button: ("添加 IPA", { show(.file) }))
+         case .updates:
+-            Nothing(icon: "check", title: "You're all caught up", text: "New versions of your apps show up here")
++            Nothing(icon: "check", title: "都已是最新", text: "应用的新版本会显示在这里")
+         }
+     }
+ 
+@@ -204,12 +204,12 @@ struct AppsView: View {
+     private func row(_ app: AppItem) -> some View {
+         switch shelf {
+         case .saved:
+-            SwipeCard(id: app.id, open: $open, actionTitle: "Delete") { remove(app) } content: { card(app) }
++            SwipeCard(id: app.id, open: $open, actionTitle: "删除") { remove(app) } content: { card(app) }
+         case .installed:
+             if app.isFreeside {
+                 card(app)
+             } else {
+-                SwipeCard(id: app.id, open: $open, actionTitle: "Uninstall") { remove(app) } content: { card(app) }
++                SwipeCard(id: app.id, open: $open, actionTitle: "卸载") { remove(app) } content: { card(app) }
+             }
+         case .updates:
+             card(app)
+@@ -240,8 +240,8 @@ struct AppsView: View {
+             // A button only stands where something needs doing.
+             switch shelf {
+             case .installed where app.update == nil: EmptyView()
+-            case .saved: Pill(title: "Install") { show(.run(app, .install)) }
+-            case .installed, .updates: Pill(title: "Update") { show(.run(app, .update)) }
++            case .saved: Pill(title: "安装") { show(.run(app, .install)) }
++            case .installed, .updates: Pill(title: "更新") { show(.run(app, .update)) }
+             }
+         }
+         .padding(.leading, 14)
+diff --git a/Freeside/Screens/CertificateSheet.swift b/Freeside/Screens/CertificateSheet.swift
+index 2129c22..1120b7c 100644
+--- a/Freeside/Screens/CertificateSheet.swift
++++ b/Freeside/Screens/CertificateSheet.swift
+@@ -53,7 +53,7 @@ struct CertificateSheet: View {
+             Group {
+                 switch stage {
+                 case .intro: intro
+-                case .signIn: ProfileFlow(app: nil, reason: "Then Apple makes your certificate") { go(.create) }
++                case .signIn: ProfileFlow(app: nil, reason: "然后 Apple 制作你的证书") { go(.create) }
+                 case .create: create
+                 case .full: full
+                 case .pick: pick
+@@ -74,7 +74,7 @@ struct CertificateSheet: View {
+ 
+     private var intro: some View {
+         VStack(spacing: 22) {
+-            SheetHeader(picture: .icon("key", Palette.steel), title: "Create a certificate",
++            SheetHeader(picture: .icon("key", Palette.steel), title: "创建证书",
+                         text: account.isSignedIn ? "Apple makes it for \(account.shownName)" : "Apple makes it for your Apple ID")
+             VStack(alignment: .leading, spacing: 12) {
+                 point("check", Palette.good, "Freeside uses it right away and you don't have to type in anything")
+@@ -88,10 +88,10 @@ struct CertificateSheet: View {
+                  more: "If SideStore, AltStore, Zeus or another sideloader uses a different certificate, apps it signed can stop opening or updating. Use the same certificate there, or be ready to sign those apps again.")
+                 .softBox()
+             VStack(spacing: 4) {
+-                Pill(title: account.isSignedIn ? "Create certificate" : "Sign in with Apple ID", icon: account.isSignedIn ? "key" : "apple", wide: true, loud: true) {
++                Pill(title: account.isSignedIn ? "Create certificate" : "用 Apple ID 登录", icon: account.isSignedIn ? "key" : "apple", wide: true, loud: true) {
+                     go(account.isSignedIn ? .create : .signIn)
+                 }
+-                QuietButton(title: "Not now") { dismiss() }
++                QuietButton(title: "暂不") { dismiss() }
+             }
+         }
+     }
+@@ -108,20 +108,20 @@ struct CertificateSheet: View {
+         RunView(plan: RunPlan(
+             command: "create certificate",
+             steps: [
+-                .init(title: "Making your key", icon: "key"),
+-                .init(title: "Getting the certificate", icon: "apple"),
+-                .init(title: "Saving it", icon: "folder"),
+-                .init(title: "Refreshing Freeside's profile", icon: "verified")
++                .init(title: "正在生成密钥", icon: "key"),
++                .init(title: "正在获取证书", icon: "apple"),
++                .init(title: "正在保存", icon: "folder"),
++                .init(title: "正在刷新 Freeside 描述文件", icon: "verified")
+             ],
+-            finish: "Ready",
++            finish: "就绪",
+             weakStep: 1,
+-            running: "Creating your certificate",
+-            line: "This only takes a moment",
+-            hint: "Keep Freeside open until it's done",
+-            done: "Your certificate is ready",
+-            doneLine: "Freeside uses it from now on",
+-            failed: "Couldn't create the certificate",
+-            next: "Freeside uses it from now on",
++            running: "正在创建证书",
++            line: "这很快就好",
++            hint: "保持 Freeside 打开直到完成",
++            done: "证书已就绪",
++            doneLine: "Freeside 从现在起使用它",
++            failed: "创建不了证书",
++            next: "Freeside 从现在起使用它",
+             work: { step in
+                 do {
+                     try await account.makeCertificate(replacing: replaced, step: step)
+@@ -154,27 +154,27 @@ struct CertificateSheet: View {
+     private var full: some View {
+         let mine = SigningCertificate.current()
+         return VStack(spacing: 20) {
+-            SheetHeader(picture: .icon("key", Palette.steel), title: "Apple has no room for another",
+-                        text: "Tap the one that the new one may replace")
++            SheetHeader(picture: .icon("key", Palette.steel), title: "Apple 没有位置放新证书了",
++                        text: "点一张可被新证书替换的")
+             ShortList(items: others, pick: askToReplace) { item in
+-                Row(icon: "key", title: name(of: item), line: item.content != nil && item.content == mine ? "Freeside uses it now" : item.name) { Chevron() }
++                Row(icon: "key", title: name(of: item), line: item.content != nil && item.content == mine ? "Freeside 现在就使用它" : item.name) { Chevron() }
+             }
+             .pane(in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+             VStack(spacing: 4) {
+-                Pill(title: "Use a file instead", icon: "folder", wide: true) {
++                Pill(title: "改用文件", icon: "folder", wide: true) {
+                     way = .added
+                     go(.pick)
+                 }
+-                QuietButton(title: "Cancel") { dismiss() }
++                QuietButton(title: "取消") { dismiss() }
+             }
+         }
+     }
+ 
+-    private func name(of item: DeveloperCertificate) -> String { item.machine.flatMap { $0.isEmpty ? nil : $0 } ?? "Certificate" }
++    private func name(of item: DeveloperCertificate) -> String { item.machine.flatMap { $0.isEmpty ? nil : $0 } ?? "证书" }
+ 
+     private func askToReplace(_ item: DeveloperCertificate) {
+         popup = Popup(
+-            icon: "key", title: "Replace this certificate?",
++            icon: "key", title: "替换这张证书？",
+             text: "Apps signed with the one from \(name(of: item)) stop opening until you sign them again. You can't undo this",
+             choices: [.init(title: "Replace it", look: .danger) {
+                 replaced = item
+@@ -191,13 +191,13 @@ struct CertificateSheet: View {
+     private var pick: some View {
+         VStack(spacing: 24) {
+             SheetHeader(picture: .icon("key", Palette.steel),
+-                        title: needsKey ? "Now add its key" : needsCertificate ? "Now add the certificate" : "Add your certificate",
+-                        text: problem?.title ?? (needsKey ? "The .key file that came with it" : needsCertificate ? "The .pem file that came with the key"
+-                            : "A .p12 file or .pem and .key together"),
++                        title: needsKey ? "现在添加它的密钥" : needsCertificate ? "现在添加证书" : "添加你的证书",
++                        text: problem?.title ?? (needsKey ? "配套的 .key 文件" : needsCertificate ? "配套的 .pem 文件"
++                            : " .p12 文件，或 .pem 与 .key 一起"),
+                         isProblem: problem != nil)
+             VStack(spacing: 4) {
+-                Pill(title: needsKey || needsCertificate ? "Pick the other file" : "Pick a file", icon: "folder", wide: true, loud: true) { isPicking = true }
+-                QuietButton(title: "Cancel") { dismiss() }
++                Pill(title: needsKey || needsCertificate ? "选另一个文件" : "选文件", icon: "folder", wide: true, loud: true) { isPicking = true }
++                QuietButton(title: "取消") { dismiss() }
+             }
+         }
+         .fileImporter(isPresented: $isPicking, allowedContentTypes: [.data], allowsMultipleSelection: true) { result in
+@@ -235,10 +235,10 @@ struct CertificateSheet: View {
+ 
+     private var password: some View {
+         VStack(spacing: 24) {
+-            SheetHeader(picture: .icon("key", Palette.steel), title: "Certificate password",
+-                        text: problem?.title ?? "You got it when you exported the file", isProblem: problem != nil)
++            SheetHeader(picture: .icon("key", Palette.steel), title: "证书密码",
++                        text: problem?.title ?? "导出文件时得到的", isProblem: problem != nil)
+             HStack(spacing: 8) {
+-                PasswordField(prompt: "Password", text: $typed, isShown: isTypedShown) { open(with: typed) }
++                PasswordField(prompt: "密码", text: $typed, isShown: isTypedShown) { open(with: typed) }
+                 // Exported passwords are long and random, so it helps to see them.
+                 ShowButton(isShown: $isTypedShown)
+             }
+@@ -247,8 +247,8 @@ struct CertificateSheet: View {
+             .pane(in: Capsule())
+             .onChange(of: typed) { problem = nil }
+             VStack(spacing: 4) {
+-                Pill(title: "Add certificate", wide: true, loud: true, isBusy: isOpening) { open(with: typed) }
+-                QuietButton(title: "Pick another file") {
++                Pill(title: "添加证书", wide: true, loud: true, isBusy: isOpening) { open(with: typed) }
++                QuietButton(title: "选另一个文件") {
+                     (locked, typed) = (nil, "")
+                     go(.pick)
+                 }
+@@ -296,18 +296,18 @@ struct CertificateSheet: View {
+     // MARK: It is there
+ 
+     private func load() {
+-        file = SigningCertificate.copy().map { ($0.data, $0.password, SigningCertificate.name(of: $0.certificate) ?? "Certificate") }
++        file = SigningCertificate.copy().map { ($0.data, $0.password, SigningCertificate.name(of: $0.certificate) ?? "证书") }
+     }
+ 
+     private var ready: some View {
+         VStack(spacing: 22) {
+             SheetHeader(picture: .icon(way == .shown ? "key" : "verified", way == .shown ? Palette.steel : Palette.good),
+-                        title: way == .created ? "Your certificate is ready" : way == .added ? "Your certificate is added" : "Your certificate",
+-                        text: file == nil ? "It can't be opened so add it again" : "Freeside uses it by itself")
++                        title: way == .created ? "证书已就绪" : way == .added ? "证书已添加" : "你的证书",
++                        text: file == nil ? "It can't be opened so add it again" : "Freeside 会自己使用它")
+             if let file {
+                 VStack(alignment: .leading, spacing: 14) {
+                     VStack(alignment: .leading, spacing: 2) {
+-                        Text("Name").font(.footnote).foregroundStyle(Palette.quiet)
++                        Text("名称").font(.footnote).foregroundStyle(Palette.quiet)
+                         Text(file.name).style(.row).fixedSize(horizontal: false, vertical: true)
+                     }
+                     .accessibilityElement(children: .combine)
+@@ -315,20 +315,20 @@ struct CertificateSheet: View {
+                 }
+                 .frame(maxWidth: .infinity, alignment: .leading)
+                 .softBox()
+-                Text("You only need the password to use it in another app").font(.footnote).foregroundStyle(Palette.quiet)
++                Text("只有在别的 App 里用它时才需要密码").font(.footnote).foregroundStyle(Palette.quiet)
+                     .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+             }
+             VStack(spacing: 8) {
+                 if file != nil {
+-                    if way != .shown { Pill(title: "Done", wide: true, loud: true) { dismiss() } }
+-                    Pill(title: hasSaved ? "Saved" : "Save a copy", icon: hasSaved ? "check" : "folder", wide: true, loud: way == .shown) { isSaving = true }
++                    if way != .shown { Pill(title: "完成", wide: true, loud: true) { dismiss() } }
++                    Pill(title: hasSaved ? "Saved" : "保存副本", icon: hasSaved ? "check" : "folder", wide: true, loud: way == .shown) { isSaving = true }
+                 } else {
+-                    Pill(title: "Add a file", icon: "folder", wide: true, loud: true) {
++                    Pill(title: "添加文件", icon: "folder", wide: true, loud: true) {
+                         way = .added
+                         go(.pick)
+                     }
+                 }
+-                if way == .shown { QuietButton(title: "Close") { dismiss() } }
++                if way == .shown { QuietButton(title: "关闭") { dismiss() } }
+             }
+         }
+         .fileExporter(isPresented: $isSaving, document: file.map { CertificateDocument(data: $0.data) }, contentType: .pkcs12,
+@@ -342,15 +342,15 @@ struct CertificateSheet: View {
+ 
+     @ViewBuilder private func secret(_ password: String) -> some View {
+         VStack(alignment: .leading, spacing: 2) {
+-            Text("Password").font(.footnote).foregroundStyle(Palette.quiet)
+-            if password.isEmpty { Text("It has none").style(.row) } else {
++            Text("密码").font(.footnote).foregroundStyle(Palette.quiet)
++            if password.isEmpty { Text("它没有").style(.row) } else {
+                 HStack(spacing: 4) {
+                     Text(isPasswordShown ? password : String(repeating: "•", count: 12))
+                         .font(.body.monospaced()).foregroundStyle(Palette.ink).lineLimit(1).minimumScaleFactor(0.5)
+                         .textSelection(.enabled)
+                         .accessibilityLabel(isPasswordShown ? password : "Hidden")
+                         .contextMenu {
+-                            Button { copy(password) } label: { Label("Copy Password", systemImage: "doc.on.doc") }
++                            Button { copy(password) } label: { Label("复制密码", systemImage: "doc.on.doc") }
+                         }
+                     Spacer(minLength: 4)
+                     ShowButton(isShown: $isPasswordShown)
+@@ -358,7 +358,7 @@ struct CertificateSheet: View {
+                         Icon(hasCopied ? "check" : "copy", size: 20).foregroundStyle(hasCopied ? Palette.good : Palette.quiet).frame(width: 44, height: 44)
+                     }
+                     .buttonStyle(Pressable())
+-                    .accessibilityLabel(hasCopied ? "Copied" : "Copy password")
++                    .accessibilityLabel(hasCopied ? "已复制" : "复制密码")
+                     .padding(.trailing, -12)
+                 }
+             }
+@@ -393,10 +393,10 @@ struct CertificateCard: View {
+     }
+ 
+     var body: some View {
+-        GroupCard(title: "Certificate") {
+-            if hasOne { row("verified", "Your certificate", "See its password or save a copy", .show) }
+-            row("plus", hasOne ? "Create a new one" : "Create with Apple ID", "Freeside uses it right away", .create)
+-            row("folder", hasOne ? "Add another file" : "Add a file", "A .p12 file or .pem and .key", .add)
++        GroupCard(title: "证书") {
++            if hasOne { row("verified", "你的证书", "查看密码或保存副本", .show) }
++            row("plus", hasOne ? "新建一个" : "用 Apple ID 创建", "Freeside 立刻使用它", .create)
++            row("folder", hasOne ? "添加另一个文件" : "添加文件", " .p12 文件，或 .pem 加 .key", .add)
+         }
+         .disabled(ContainerRuntime.kind != nil)
+         .opacity(ContainerRuntime.kind == nil ? 1 : 0.45)
+diff --git a/Freeside/Screens/HomeView.swift b/Freeside/Screens/HomeView.swift
+index d255476..3447204 100644
+--- a/Freeside/Screens/HomeView.swift
++++ b/Freeside/Screens/HomeView.swift
+@@ -24,19 +24,19 @@ struct HomeView: View {
+                     }
+ 
+                     GroupCard(isGlass: true) {
+-                        StatusRow(icon: "access", title: "Device Access", value: device.verificationTitle,
++                        StatusRow(icon: "access", title: "设备访问", value: device.verificationTitle,
+                                   color: device.verificationColor, sign: device.verificationSign)
+                         CompatibilityRow(version: device.osVersion, supported: device.isOSVersionSupported)
+-                        StatusRow(icon: "verified", title: "Profile", value: device.profileTitle,
++                        StatusRow(icon: "verified", title: "描述文件", value: device.profileTitle,
+                                   color: device.profileColor, sign: device.profileSign)
+                         Button { showsSigning = true } label: {
+-                            StatusRow(icon: "key", title: "Signing", value: signing.title, color: signing.color,
++                            StatusRow(icon: "key", title: "签名", value: signing.title, color: signing.color,
+                                       sign: signing.ready ? .check : .more)
+                                 .contentShape(.rect)
+                         }
+                         .buttonStyle(Pressable())
+-                        .accessibilityHint("Opens your certificate and profile")
+-                        StatusRow(icon: "developer", title: "Developer Mode", value: "On", color: Palette.good, sign: .check)
++                        .accessibilityHint("打开你的证书和描述文件")
++                        StatusRow(icon: "developer", title: "开发者模式", value: "On", color: Palette.good, sign: .check)
+                     }
+                     .environment(\.rowHeight, 45)
+                     .padding(.top, message == nil ? 14 : 12)
+@@ -55,7 +55,7 @@ struct HomeView: View {
+                             }
+                         }, openSigning: { showsSigning = true }, signingReady: signing.ready).padding(.top, 12)
+                         if waiting != nil {
+-                            QuietButton(title: "Only start device access") {
++                            QuietButton(title: "只启动设备访问") {
+                                 library.waiting = nil
+                                 show(.verify)
+                             }
+@@ -98,13 +98,13 @@ struct HomeView: View {
+     private var message: (text: String, color: Color, icon: String)? {
+         if !device.isOSVersionSupported { return ("Freeside needs \(Device.supportedRange)", Palette.fail, "warning") }
+         if let container { return (container.notice, Palette.warn, "warning") }
+-        if device.expiryNeedsReboot, device.isRunning { return ("Restart your iPhone once to finish", Palette.warn, "warning") }
+-        if !signing.ready { return ("Add your certificate to get started", Palette.lightSteel, "info") }
++        if device.expiryNeedsReboot, device.isRunning { return ("重启 iPhone 一次以完成", Palette.warn, "warning") }
++        if !signing.ready { return ("添加证书以开始", Palette.lightSteel, "info") }
+         if let waiting { return ("\(waiting.app.shownName) is waiting to be \(waiting.job == .update ? "updated" : "installed")", Palette.lightSteel, "info") }
+         return switch device.verification {
+         case .failed: ("Device access couldn't start", Palette.fail, "warning")
+-        case .needsVerification: ("Device access isn't running", Palette.warn, "warning")
+-        case .needsRestart: ("Restart your iPhone once to finish", Palette.warn, "warning")
++        case .needsVerification: ("设备访问未运行", Palette.warn, "warning")
++        case .needsRestart: ("重启 iPhone 一次以完成", Palette.warn, "warning")
+         case .ready, .running: nil
+         }
+     }
+@@ -117,7 +117,7 @@ struct HomeView: View {
+                 log.add("$ respring", .command)
+                 log.add("restarting the Home Screen")
+                 device.respring()
+-            } label: { utility("Respring", "Restarts the Home Screen", icon: "refresh", color: Palette.ink) }
++            } label: { utility("注销", "重启主屏幕", icon: "refresh", color: Palette.ink) }
+             Button {
+                 popup = .panic {
+                     log.add("$ panic", .command)
+@@ -128,7 +128,7 @@ struct HomeView: View {
+                         else { log.add("the panic request was refused", .error) }
+                     }
+                 }
+-            } label: { utility("Panic", "Restarts your iPhone", icon: "warning", color: Palette.fail) }
++            } label: { utility("强制重启", "重启你的 iPhone", icon: "warning", color: Palette.fail) }
+         }
+         .buttonStyle(Pressable())
+         .popup($popup)
+@@ -153,12 +153,12 @@ struct HomeView: View {
+         NavigationLink { LogsView() } label: {
+             VStack(alignment: .leading, spacing: 8) {
+                 HStack {
+-                    Text("Logs").style(.label, Palette.quiet)
++                    Text("日志").style(.label, Palette.quiet)
+                     Spacer()
+                     Chevron()
+                 }
+                 if log.lines.isEmpty {
+-                    Text("Nothing here yet").style(.row, Palette.faint)
++                    Text("这里还空着").style(.row, Palette.faint)
+                 } else {
+                     LogPreview(lines: log.lines, fill: true)
+                 }
+@@ -168,8 +168,8 @@ struct HomeView: View {
+         }
+         .buttonStyle(Pressable())
+         .accessibilityElement(children: .ignore)
+-        .accessibilityLabel("Logs")
+-        .accessibilityValue(log.lines.last?.message ?? "Nothing here yet")
++        .accessibilityLabel("日志")
++        .accessibilityValue(log.lines.last?.message ?? "这里还空着")
+         .accessibilityAddTraits(.isButton)
+     }
+ }
+@@ -205,12 +205,12 @@ private struct AccessButton: View {
+     private var title: String {
+         if restarting { return "Restarting" }
+         return switch look {
+-        case .start: waiting?.title ?? "Start Device Access"
+-        case .starting: "Starting"
+-        case .ready: "Ready"
+-        case .restart: "Restart iPhone"
+-        case .failed: waiting?.title ?? "Try Again"
+-        case .signing: "Set Up Signing"
++        case .start: waiting?.title ?? "启动设备访问"
++        case .starting: "启动中"
++        case .ready: "就绪"
++        case .restart: "重启 iPhone"
++        case .failed: waiting?.title ?? "重试"
++        case .signing: "设置签名"
+         }
+     }
+ 
+diff --git a/Freeside/Screens/InstallView.swift b/Freeside/Screens/InstallView.swift
+index 8bfd45f..5a4e169 100644
+--- a/Freeside/Screens/InstallView.swift
++++ b/Freeside/Screens/InstallView.swift
+@@ -146,7 +146,7 @@ struct InstallSheet: View {
+                 TakenID(app: app, blocker: blocker, addSecond: { installSecond(app) }, replace: { replace(blocker, work) }) { dismiss() }
+                     .transition(.blurReplace)
+             case .profile(let app, let work, let isSure):
+-                ProfileFlow(app: app, waiting: work.coming, next: device.hasDeviceAccess ? nil : "Device access starts now",
++                ProfileFlow(app: app, waiting: work.coming, next: device.hasDeviceAccess ? nil : "设备访问现在启动",
+                             isSure: isSure, without: SigningProfiles.shared.all.isEmpty ? nil : { goWithout(app, work) },
+                             openSigning: { extra = .signing }, use: { choose($0, for: app) }) { go(work) }
+                     .id(app.id)
+@@ -237,7 +237,7 @@ struct InstallSheet: View {
+     }
+ 
+     private var done: some ToolbarContent {
+-        ToolbarItem(placement: .confirmationAction) { Button("Done") { extra = nil } }
++        ToolbarItem(placement: .confirmationAction) { Button("完成") { extra = nil } }
+     }
+ 
+     private func goOnAfterExtra() {
+@@ -289,7 +289,7 @@ struct InstallSheet: View {
+ 
+     private var pick: some View {
+         VStack(spacing: 18) {
+-            SheetHeader(title: "Add an IPA", text: "It goes to your library first")
++            SheetHeader(title: "添加 IPA", text: "先进入资料库")
+             if !files.isEmpty {
+                 VStack(spacing: 0) {
+                     ForEach(files) { file in
+@@ -302,14 +302,14 @@ struct InstallSheet: View {
+                     }
+                 }
+             } else {
+-                Note(icon: "folder", text: "IPAs in Files or shared to Freeside show up here")
++                Note(icon: "folder", text: "文件里或共享给 Freeside 的 IPA 会显示在这里")
+                     .softBox()
+             }
+             VStack(spacing: 4) {
+-                Pill(title: "Browse files", icon: "folder", wide: true, loud: files.isEmpty) {
++                Pill(title: "浏览文件", icon: "folder", wide: true, loud: files.isEmpty) {
+                     isPickingFile = true
+                 }
+-                QuietButton(title: "Cancel") { dismiss() }
++                QuietButton(title: "取消") { dismiss() }
+             }
+         }
+     }
+@@ -337,19 +337,19 @@ struct InstallSheet: View {
+         if let match {
+             if stored.version.isEmpty || match.version.isEmpty {
+                 comparison = ("\(match.shownName) is already installed",
+-                              "The version of this copy isn't known", "Install again", .install, nil)
++                              "The version of this copy isn't known", "重新安装", .install, nil)
+             } else if AppLibrary.isNewer(incoming, than: match.version) {
+                 comparison = ("Update \(match.shownName)?", "Everything saved in the app stays",
+-                              "Update", .update, (match.version, incoming))
++                              "更新", .update, (match.version, incoming))
+             } else if AppLibrary.isNewer(match.version, than: incoming) {
+                 comparison = ("Go back to an older \(match.shownName)?", "It may not open what the newer one saved",
+                               "Go back", .update, (match.version, incoming))
+             } else {
+                 comparison = ("\(match.shownName) is already installed", "This is the same version",
+-                              "Install again", .install, nil)
++                              "重新安装", .install, nil)
+             }
+         } else {
+-            comparison = ("\(app.shownName) is in your library", facts(app), "Install", .install, nil)
++            comparison = ("\(app.shownName) is in your library", facts(app), "安装", .install, nil)
+         }
+         return VStack(spacing: 24) {
+             header(app, comparison.title, comparison.text)
+@@ -358,12 +358,12 @@ struct InstallSheet: View {
+             }
+             if let match, !match.freesideInstalled {
+                 Note(icon: "info", color: Palette.steel,
+-                     text: "It was installed another way. Freeside will put its own copy in its place and keep its data.")
++                     text: "它是用别的方式装的。Freeside 会用自己的副本替换并保留数据。")
+                     .softBox()
+             }
+             if app.options.isChanged {
+                 Note(icon: "check", color: Palette.steel,
+-                     text: "Uses your options from last time", more: app.options.settingSummary)
++                     text: "使用上次的选项", more: app.options.settingSummary)
+                     .softBox()
+             }
+             VStack(spacing: 8) {
+@@ -374,7 +374,7 @@ struct InstallSheet: View {
+                     }
+                 } else if need == .signing {
+                     StartsFirst(text: "Freeside needs your certificate first")
+-                    Pill(title: "Set Up Signing", icon: "key", wide: true, loud: true) {
++                    Pill(title: "设置签名", icon: "key", wide: true, loud: true) {
+                         setUpSigning(for: .app(app, comparison.job))
+                     }
+                 } else {
+@@ -383,8 +383,8 @@ struct InstallSheet: View {
+                         go(.app(app, comparison.job))
+                     }
+                 }
+-                Pill(title: "Install options", icon: "options", wide: true) { extra = .options(app) }
+-                QuietButton(title: "Later") { dismiss() }
++                Pill(title: "安装选项", icon: "options", wide: true) { extra = .options(app) }
++                QuietButton(title: "稍后") { dismiss() }
+             }
+         }
+         .animation(Motion.glide, value: app.options)
+@@ -420,29 +420,29 @@ struct InstallSheet: View {
+         case .uninstall(let app): (app, "uninstall")
+         }
+         let isUninstall = if case .uninstall = work { true } else { false }
+-        let name = app?.shownName ?? "Your apps"
++        let name = app?.shownName ?? "你的应用"
+         return VStack(spacing: 24) {
+             switch need {
+             case .signing:
+-                heading(work, "Set up signing first", isUninstall
++                heading(work, "先设置签名", isUninstall
+                         ? "Freeside needs your certificate to uninstall \(name)"
+                         : "\(name) \(app == nil ? "need" : "needs") your certificate to run on this iPhone")
+-                choices("Set Up Signing") { extra = .signing }
++                choices("设置签名") { extra = .signing }
+             case .access where isUninstall:
+                 heading(work, "Uninstall \(name)?", app?.freesideInstalled == true
+                     ? "Everything saved in the app goes too. The IPA stays in your library"
+                     : "Everything saved in the app goes too")
+                 VStack(spacing: 8) {
+                     StartsFirst()
+-                    Pill(title: "Start and uninstall", icon: "trash", wide: true, loud: true, tint: Palette.fail) { start(work) }
+-                    QuietButton(title: "Cancel") { dismiss() }
++                    Pill(title: "启动并卸载", icon: "trash", wide: true, loud: true, tint: Palette.fail) { start(work) }
++                    QuietButton(title: "取消") { dismiss() }
+                 }
+             case .access:
+                 heading(work, "Start device access first", "\(work.coming) right after that")
+                 choices("Start and \(verb)", icon: "access") { start(work) }
+             case .restart:
+                 heading(work, "Restart your iPhone first", "Then start device access and \(verb) \(app == nil ? "your apps" : name)")
+-                choices("Restart iPhone", icon: "refresh") {
++                choices("重启 iPhone", icon: "refresh") {
+                     popup = .restart {
+                         log.add("$ restart", .command)
+                         log.add("restarting the iPhone")
+@@ -456,7 +456,7 @@ struct InstallSheet: View {
+                     }
+                 }
+             case .system:
+-                heading(work, "This iOS version isn't supported", "Freeside works on \(Device.supportedRange) and you have \(device.osVersion)")
++                heading(work, "此 iOS 版本不支持", "Freeside works on \(Device.supportedRange) and you have \(device.osVersion)")
+                 Pill(title: "OK", wide: true, loud: true) { dismiss() }
+             case .container(let kind):
+                 heading(work, "Freeside can't install from here", "Install it outside of \(kind.place) with SideStore, AltStore or Zeus")
+@@ -468,7 +468,7 @@ struct InstallSheet: View {
+     private func choices(_ title: String, icon: String? = nil, _ action: @escaping () -> Void) -> some View {
+         VStack(spacing: 4) {
+             Pill(title: title, icon: icon, wide: true, loud: true, action: action)
+-            QuietButton(title: "Not now") { dismiss() }
++            QuietButton(title: "暂不") { dismiss() }
+         }
+     }
+ 
+@@ -476,10 +476,10 @@ struct InstallSheet: View {
+ 
+     private func steps(_ app: AppItem) -> [RunPlan.Step] {
+         [.init(title: "Preparing", icon: "folder")]
+-            + (app.options.tweaks.isEmpty ? [] : [.init(title: "Adding tweaks", icon: "tweak")])
+-            + [.init(title: "Signing", icon: "key")]
+-            + (replaced == nil ? [] : [.init(title: "Removing the old one", icon: "trash")])
+-            + [.init(title: "Installing", icon: "install")]
++            + (app.options.tweaks.isEmpty ? [] : [.init(title: "添加插件中", icon: "tweak")])
++            + [.init(title: "签名", icon: "key")]
++            + (replaced == nil ? [] : [.init(title: "正在移除旧的", icon: "trash")])
++            + [.init(title: "安装中", icon: "install")]
+     }
+ 
+     private func run(_ app: AppItem, _ job: Job) -> some View {
+@@ -509,11 +509,11 @@ struct InstallSheet: View {
+             running: "\(job.doing) \(app.shownName)",
+             line: job == .update && app.update != nil ? "Version \(app.version) to \(app.update ?? "")" : facts(source),
+             detail: app.shownBundle,
+-            hint: "Keep Freeside open until it's done",
++            hint: "保持 Freeside 打开直到完成",
+             done: isUpdate ? "\(app.shownName) is updated" : "\(app.shownName) is installed",
+             doneLine: finishedLine,
+             failed: "Couldn't \(job.rawValue.lowercased()) \(app.shownName)",
+-            button: "Open",
++            button: "打开",
+             onButton: {
+                 if let bundleID = DeviceService.shared.lastInstalledBundleID {
+                     DeviceService.shared.openApp(bundleID: bundleID)
+@@ -540,7 +540,7 @@ struct InstallSheet: View {
+                 }
+                 library.markSideloaded(bundleID)
+                 await library.finish(app, job, source: source, ipaPath: path)
+-                log.add("\(isUpdate ? "Updated" : "Installed") \(app.shownName) (\(bundleID))")
++                log.add("\(isUpdate ? "Updated" : "已安装") \(app.shownName) (\(bundleID))")
+             }
+         ), fix: { fix($0, .app(app, job)) }) { _ in }
+     }
+@@ -576,7 +576,7 @@ struct InstallSheet: View {
+             steps: apps.map { .init(title: $0.shownName, app: ($0.shownArt, $0.shownName), detail: $0.shownBundle) },
+             weakStep: 0,
+             running: "Updating \(apps.count) apps",
+-            hint: "Keep Freeside open until it's done",
++            hint: "保持 Freeside 打开直到完成",
+             done: "Your apps are up to date",
+             doneLine: apps.count == 1 ? "1 app is updated" : "\(apps.count) apps are updated",
+             failed: "Couldn't update your apps",
+@@ -633,11 +633,11 @@ struct InstallSheet: View {
+         let count = library.updates.count
+         return RunView(plan: RunPlan(
+             command: "refresh",
+-            steps: [.init(title: "Looking for your apps", icon: "apps"), .init(title: "Checking for updates", icon: "update")],
++            steps: [.init(title: "正在查找你的应用", icon: "apps"), .init(title: "正在检查更新", icon: "update")],
+             weakStep: 1,
+-            running: "Refreshing your apps",
+-            done: "Your list is fresh",
+-            doneLine: count == 0 ? "There are no updates right now" : count == 1 ? "1 update is waiting for you" : "\(count) updates are waiting for you",
++            running: "正在刷新应用",
++            done: "列表已刷新",
++            doneLine: count == 0 ? "现在没有更新" : count == 1 ? "有 1 个更新在等你" : "\(count) updates are waiting for you",
+             failed: "Couldn't refresh your apps",
+             operation: { progress in
+                 progress(0)
+@@ -675,13 +675,13 @@ struct InstallSheet: View {
+     private func handleImport(_ result: Result<URL, Error>) {
+         switch result {
+         case .failure:
+-            report("That file couldn't be opened", "Save it to your iPhone in the Files app and pick it again")
++            report("That file couldn't be opened", "先存到文件 App 再选它")
+         case .success(let url):
+             let accessed = url.startAccessingSecurityScopedResource()
+             defer { if accessed { url.stopAccessingSecurityScopedResource() } }
+             let fm = FileManager.default
+             guard let docs = fm.urls(for: .documentDirectory, in: .userDomainMask).first else {
+-                report("That file couldn't be copied", "Free up some space and try again")
++                report("那个文件复制不了", "腾出一些空间再重试")
+                 return
+             }
+             var name = url.lastPathComponent
+@@ -701,7 +701,7 @@ struct InstallSheet: View {
+                     add(item)
+                 }
+             } catch {
+-                report("That file couldn't be copied", "Free up some space and try again")
++                report("那个文件复制不了", "腾出一些空间再重试")
+             }
+         }
+     }
+@@ -760,7 +760,7 @@ struct InstallSheet: View {
+ struct StartsFirst: View {
+     let text: String
+ 
+-    init(text: String = "Device access isn't running so it starts first") { self.text = text }
++    init(text: String = "设备访问未运行，会先启动它") { self.text = text }
+ 
+     /// Says what creating the profile takes, for an app that has none.
+     init(profile app: AppItem?) {
+diff --git a/Freeside/Screens/LogsView.swift b/Freeside/Screens/LogsView.swift
+index af10c29..0f2cc20 100644
+--- a/Freeside/Screens/LogsView.swift
++++ b/Freeside/Screens/LogsView.swift
+@@ -44,19 +44,19 @@ struct LogsView: View {
+         .fadesIntoPage(.bottom)
+         .background(Palette.page, ignoresSafeAreaEdges: .all)
+         .overlay {
+-            if log.lines.isEmpty { Nothing(icon: "logs", title: "Nothing here yet", text: "Everything Freeside does shows up here") }
++            if log.lines.isEmpty { Nothing(icon: "logs", title: "这里还空着", text: "Freeside 做的一切都会显示在这里") }
+             else if shown.isEmpty {
+-                Nothing(icon: "check", title: "No problems", text: "Everything went fine",
+-                        button: ("Show everything", { withAnimation(Motion.glide) { onlyProblems = false } }))
++                Nothing(icon: "check", title: "无问题", text: "一切正常",
++                        button: ("显示全部", { withAnimation(Motion.glide) { onlyProblems = false } }))
+             }
+         }
+         .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
+-        .navigationTitle("Logs")
++        .navigationTitle("日志")
+         .toolbarTitleDisplayMode(.inline)
+         .toolbar(removing: .title)
+         .toolbar {
+             ToolbarItem(placement: .topBarLeading) {
+-                Text("Logs").font(.title2.weight(.bold)).fixedSize().accessibilityAddTraits(.isHeader)
++                Text("日志").font(.title2.weight(.bold)).fixedSize().accessibilityAddTraits(.isHeader)
+             }
+             .sharedBackgroundVisibility(.hidden)
+             if !log.lines.isEmpty {
+@@ -64,17 +64,17 @@ struct LogsView: View {
+                     Button { withAnimation(Motion.glide) { onlyProblems.toggle() } } label: {
+                         Icon("warning").foregroundStyle(onlyProblems ? Palette.warn : Palette.ink)
+                     }
+-                    .accessibilityLabel("Only problems")
++                    .accessibilityLabel("只看问题")
+                     .accessibilityAddTraits(onlyProblems ? .isSelected : [])
+                     Button {
+                         UIPasteboard.general.string = log.exportText
+                         copies += 1
+                     } label: { Icon(hasCopied ? "check" : "copy") }
+-                        .accessibilityLabel(hasCopied ? "Copied full log" : "Copy full log")
+-                    ShareLink(item: log.exportText) { Icon("share") }.accessibilityLabel("Share full log")
++                        .accessibilityLabel(hasCopied ? "完整日志已复制" : "复制完整日志")
++                    ShareLink(item: log.exportText) { Icon("share") }.accessibilityLabel("分享完整日志")
+                     Button {
+                         popup = .clearLog { withAnimation(Motion.glide) { log.clear() } }
+-                    } label: { Icon("trash") }.accessibilityLabel("Clear")
++                    } label: { Icon("trash") }.accessibilityLabel("清除")
+                 }
+             }
+         }
+@@ -101,9 +101,9 @@ struct LogLines: View {
+         guard let start = lines.firstIndex(where: { $0.id == command.id }) else { return nil }
+         let part = lines[(start + 1)...].prefix { $0.level != .command }
+         if part.isEmpty { return nil }
+-        if part.contains(where: { $0.level == .error }) { return ("failed", Palette.fail, "Had errors") }
+-        if part.contains(where: { $0.level == .warning }) { return ("warning", Palette.warn, "Had warnings") }
+-        return ("check", Palette.good, "Went fine")
++        if part.contains(where: { $0.level == .error }) { return ("failed", Palette.fail, "有错误") }
++        if part.contains(where: { $0.level == .warning }) { return ("warning", Palette.warn, "有警告") }
++        return ("check", Palette.good, "正常")
+     }
+ 
+     var body: some View {
+diff --git a/Freeside/Screens/OptionsPage.swift b/Freeside/Screens/OptionsPage.swift
+index a783ca0..1257b36 100644
+--- a/Freeside/Screens/OptionsPage.swift
++++ b/Freeside/Screens/OptionsPage.swift
+@@ -34,7 +34,7 @@ struct OptionsPage: View {
+ 
+         var popup: Popup {
+             switch self {
+-            case .picture: .problem("That picture doesn't work", "Try another one or save it as a PNG or JPEG first")
++            case .picture: .problem("那张图片不行", "换一张，或先存为 PNG/JPEG")
+             case .unreadable: TweakFiles.Problem.unreadable.popup
+             case .notATweak: TweakFiles.Problem.notATweak.popup
+             }
+@@ -100,21 +100,21 @@ struct OptionsPage: View {
+         VStack(spacing: 22) {
+             GroupCard(title: "App") {
+                 icon
+-                field("name", "Name", $options.name, prompt: app.name)
+-                field("version", "Version", $options.version, prompt: app.version.isEmpty ? "Same as now" : app.version)
++                field("name", "名称", $options.name, prompt: app.name)
++                field("version", "版本", $options.version, prompt: app.version.isEmpty ? "与现在相同" : app.version)
+                     .keyboardType(.numbersAndPunctuation)
+             }
+ 
+             VStack(spacing: 10) {
+-                GroupCard(title: "Identity") {
++                GroupCard(title: "身份") {
+                     bundleField
+                     // Off until someone turns it on here.
+                     if needsAccount { signInFirst } else {
+-                        toggle("verified", "Use profile App ID", usesProfile, line: isLocked ? "Sign in first" : currentProfile,
++                        toggle("verified", "使用描述文件 App ID", usesProfile, line: isLocked ? "先登录" : currentProfile,
+                                lineColor: isLocked ? Palette.steel : fitsApp ? Palette.good : Palette.quiet, info: profileAppIDInfo)
+                         if options.matchesProfileAppID, profile != nil, AppleAccount.shared.isSignedIn { chooseAppID }
+                     }
+-                    toggle("key", "Spoof App ID", $options.spoofsAppID, info: spoofAppIDInfo)
++                    toggle("key", "伪装 App ID", $options.spoofsAppID, info: spoofAppIDInfo)
+                 }
+                 // Always there and two lines high, so the page never jumps.
+                 let note = idNote
+@@ -126,10 +126,10 @@ struct OptionsPage: View {
+                     .animation(Motion.glide, value: note.text)
+             }
+ 
+-            GroupCard(title: "Tweaks") {
++            GroupCard(title: "插件") {
+                 ForEach(options.tweaks, id: \.self) { tweak in
+                     let size = TweakFiles.size(tweak)
+-                    Row(icon: "tweak", title: tweak, line: size ?? "The file is gone so add it again",
++                    Row(icon: "tweak", title: tweak, line: size ?? "文件不见了，重新添加",
+                         lineColor: size == nil ? Palette.warn : Palette.quiet) {
+                         Button { takeOut(tweak) } label: {
+                             Icon("trash", size: 20).foregroundStyle(Palette.quiet).frame(width: 44, height: 44)
+@@ -145,12 +145,12 @@ struct OptionsPage: View {
+                 }
+             }
+ 
+-            GroupCard(title: "More") {
+-                toggle("extension", "Remove extensions", $options.removesExtensions, info: extensionsInfo)
+-                toggle("clock", "Remove Watch app", $options.removesWatchApps, info: watchInfo)
+-                toggle("folder", "Show in Files", $options.sharesFiles, info: filesInfo)
+-                toggle("older", "Allow older iOS", $options.allowsOlder, info: olderInfo)
+-                toggle("phone", "Allow any device", $options.removesSupportedDevices, info: devicesInfo)
++            GroupCard(title: "更多") {
++                toggle("extension", "移除扩展", $options.removesExtensions, info: extensionsInfo)
++                toggle("clock", "移除 Watch 应用", $options.removesWatchApps, info: watchInfo)
++                toggle("folder", "在文件中显示", $options.sharesFiles, info: filesInfo)
++                toggle("older", "允许旧版 iOS", $options.allowsOlder, info: olderInfo)
++                toggle("phone", "允许任何设备", $options.removesSupportedDevices, info: devicesInfo)
+             }
+ 
+             VStack(spacing: 8) {
+@@ -160,13 +160,13 @@ struct OptionsPage: View {
+                 let canRun = canInstall && lostTweak == nil
+                 if startsFirst || needsProfile, canRun { StartsFirst(profile: needsProfile ? changed : nil) }
+                 if changed.becomesSecondApp, canRun {
+-                    let lead = needsProfile ? "Create profile and " : startsFirst ? "Start and " : ""
++                    let lead = needsProfile ? "创建描述文件并" : startsFirst ? "启动并" : ""
+                     VStack(spacing: 6) {
+                         Pill(title: lead.isEmpty ? "Update current one" : lead + "update current one",
+                              icon: "update", wide: true, loud: true) {
+                             run(replacingCurrent: true)
+                         }
+-                        Pill(title: lead.isEmpty ? "Install a second one" : lead + "install a second one",
++                        Pill(title: lead.isEmpty ? "再装一个" : lead + "install a second one",
+                              icon: "copy", wide: true) {
+                             run(replacingCurrent: false)
+                         }
+@@ -179,7 +179,7 @@ struct OptionsPage: View {
+                     .disabled(!canRun)
+                 }
+                 if options.isChanged {
+-                    QuietButton(title: "Undo all changes", icon: "undo") { popup = undoAll }
++                    QuietButton(title: "撤销全部更改", icon: "undo") { popup = undoAll }
+                 }
+             }
+         }
+@@ -187,7 +187,7 @@ struct OptionsPage: View {
+         .animation(Motion.glide, value: profiles.all)
+         .onChange(of: options.matchesProfileAppID, initial: true) { _, isOn in if isOn { keepsSwitch = true } }
+         .padding(.top, 8)
+-        .page("Install options")
++        .page("安装选项")
+         .scrollDismissesKeyboard(.interactively)
+         .fileImporter(isPresented: $isPicking, allowedContentTypes: wanted == .icon ? [.image] : TweakFiles.types,
+                       allowsMultipleSelection: wanted == .tweak) { result in
+@@ -270,10 +270,10 @@ struct OptionsPage: View {
+         HStack(spacing: 0) {
+             Menu {
+                 Button { isPickingPhoto = true } label: { Label("Photos", systemImage: "photo.on.rectangle") }
+-                Button { pick(.icon) } label: { Label("Files", systemImage: "folder") }
++                Button { pick(.icon) } label: { Label("文件", systemImage: "folder") }
+             } label: {
+                 HStack(spacing: 12) {
+-                    Text("Icon").style(.row)
++                    Text("图标").style(.row)
+                     Spacer(minLength: 8)
+                     Artwork(art: options.iconPath ?? app.art, name: app.name, size: 40)
+                     if options.iconPath == nil { Chevron() }
+@@ -285,8 +285,8 @@ struct OptionsPage: View {
+                 .contentShape(.rect)
+             }
+             .menuIndicator(.hidden)
+-            .accessibilityLabel("Icon")
+-            .accessibilityValue(options.iconPath == nil ? "Original" : "Your own")
++            .accessibilityLabel("图标")
++            .accessibilityValue(options.iconPath == nil ? "原图" : "你自己的")
+             back("icon", isShown: options.iconPath != nil, originalIcon).padding(.leading, 2).padding(.trailing, -10)
+         }
+         .padding(.trailing, 18)
+@@ -352,7 +352,7 @@ struct OptionsPage: View {
+         let old = TweakFiles.all.filter { !options.tweaks.contains($0) }
+         let label = HStack(spacing: 12) {
+             Icon("plus", size: 20).foregroundStyle(Palette.quiet)
+-            Text(options.tweaks.isEmpty ? "Add tweaks" : "Add more").style(.row)
++            Text(options.tweaks.isEmpty ? "添加插件" : "继续添加").style(.row)
+             Spacer(minLength: 8)
+         }
+         .padding(.leading, 18)
+@@ -362,8 +362,8 @@ struct OptionsPage: View {
+             Button { pick(.tweak) } label: { label }.buttonStyle(Pressable())
+         } else {
+             Menu {
+-                Button { pick(.tweak) } label: { Label("Pick from Files", image: "Icons/folder") }
+-                Section("Used before") {
++                Button { pick(.tweak) } label: { Label("从文件选", image: "Icons/folder") }
++                Section("用过") {
+                     ForEach(old, id: \.self) { tweak in Button { if use(tweak) { say([tweak]) } } label: { Label(tweak, image: "Icons/tweak") } }
+                 }
+             } label: { label }
+@@ -402,7 +402,7 @@ struct OptionsPage: View {
+     }
+ 
+     private func buttonTitle(_ startsFirst: Bool) -> String {
+-        let title = changed.becomesSecondApp ? "Install a second one" : isUpdate ? "Update" : app.isInstalled ? "Install again" : "Install"
++        let title = changed.becomesSecondApp ? "再装一个" : isUpdate ? "更新" : app.isInstalled ? "重新安装" : "安装"
+         return startsFirst ? "Start and \(title.lowercased())" : title
+     }
+ 
+@@ -425,7 +425,7 @@ struct OptionsPage: View {
+     @ViewBuilder private var outcome: some View {
+         Group {
+             if !canInstall {
+-                Note(icon: "warning", color: Palette.fail, text: "The Bundle ID doesn't work yet", more: "Fix it above or go back to the original")
++                Note(icon: "warning", color: Palette.fail, text: "Bundle ID 还不行", more: "在上面修正，或恢复原样")
+             } else if let blocker {
+                 Note(icon: "info", color: Palette.steel, text: "Freeside keeps the data in \(blocker.shownName)", more: "It backs up the old copy, replaces it and puts everything back")
+             } else if let lostTweak {
+@@ -468,7 +468,7 @@ struct OptionsPage: View {
+         return account.appIDs.first { $0.id == app.bundle || $0.id == own }?.id
+     }
+ 
+-    /// Signed in, turning it on without a profile opens the setup, and "Not now" turns it off again. Signed out it cannot be
++    /// Signed in, turning it on without a profile opens the setup, and "暂不" turns it off again. Signed out it cannot be
+     /// turned on at all, see `needsAccount`.
+     private var usesProfile: Binding<Bool> {
+         Binding { options.matchesProfileAppID } set: { new in
+@@ -538,13 +538,13 @@ struct OptionsPage: View {
+         Button { isChoosing = true } label: {
+             Row(icon: "id", title: "App ID") {
+                 HStack(spacing: 6) {
+-                    Text(otherApp ?? "Its own").style(.row, Palette.quiet)
++                    Text(otherApp ?? "它自己的").style(.row, Palette.quiet)
+                     Chevron()
+                 }
+             }
+         }
+         .buttonStyle(Pressable())
+-        .accessibilityHint("Lets you use one that is on your Apple ID already")
++        .accessibilityHint("让你用 Apple ID 上已有的")
+         .transition(.blurReplace)
+     }
+ 
+@@ -554,8 +554,8 @@ struct OptionsPage: View {
+             HStack(spacing: 12) {
+                 Icon("verified", size: 20).foregroundStyle(Palette.quiet)
+                 VStack(alignment: .leading, spacing: 1) {
+-                    Text("Use profile App ID").style(.row)
+-                    Text("Sign in first").style(.line, Palette.steel)
++                    Text("使用描述文件 App ID").style(.row)
++                    Text("先登录").style(.line, Palette.steel)
+                 }
+                 .multilineTextAlignment(.leading)
+                 Spacer(minLength: 8)
+@@ -567,7 +567,7 @@ struct OptionsPage: View {
+             .contentShape(.rect)
+         }
+         .buttonStyle(Pressable())
+-        .accessibilityHint("Opens your account")
++        .accessibilityHint("打开你的账号")
+     }
+ 
+     /// Stands below the switch. Never red: the app installs with any of them.
+@@ -651,8 +651,8 @@ struct OptionsPage: View {
+     private var name: String { app.shownName }
+ 
+     private var bundleIDInfo: OptionInfo {
+-        var lines = [OptionInfo.Line(label: "Original", value: app.bundle)]
+-        if currentBundle != app.bundle { lines.append(.init(label: "Yours", value: currentBundle, color: Palette.lightSteel)) }
++        var lines = [OptionInfo.Line(label: "原图", value: app.bundle)]
++        if currentBundle != app.bundle { lines.append(.init(label: "你的", value: currentBundle, color: Palette.lightSteel)) }
+         return OptionInfo(
+             icon: "id", title: "Bundle ID",
+             text: "The name iOS knows an app by. Two apps with the same one can't be installed together",
+@@ -663,7 +663,7 @@ struct OptionsPage: View {
+     }
+ 
+     private var profileAppIDInfo: OptionInfo {
+-        let title = "Use profile App ID"
++        let title = "使用描述文件 App ID"
+         if profile?.fitsAnyApp == true {
+             return OptionInfo(icon: "verified", title: title, text: "Your profile fits any app and has no ID of its own. You can leave this off")
+         }
+@@ -682,7 +682,7 @@ struct OptionsPage: View {
+     private var spoofAppIDInfo: OptionInfo {
+         let team = profileTeamID.isEmpty ? "" : "\(profileTeamID)."
+         return OptionInfo(
+-            icon: "key", title: "Spoof App ID",
++            icon: "key", title: "伪装 App ID",
+             text: "Lets \(name) believe it still has its original ID",
+             lines: [
+                 .init(label: "\(name) sees", value: team + app.bundle, color: Palette.lightSteel),
+@@ -695,7 +695,7 @@ struct OptionsPage: View {
+ 
+     private var tweakInfo: OptionInfo {
+         OptionInfo(
+-            icon: "tweak", title: "Tweaks",
++            icon: "tweak", title: "插件",
+             text: "Small add-ons that change how \(name) works. They go in when it installs",
+             helps: "Pick .dylib or .deb files from the Files app. The ones you used before are kept so you can add them again",
+             mind: "Substrate and ElleKit aren't included so tweaks that need them won't work"
+@@ -704,7 +704,7 @@ struct OptionsPage: View {
+ 
+     private var extensionsInfo: OptionInfo {
+         OptionInfo(
+-            icon: "extension", title: "Remove extensions",
++            icon: "extension", title: "移除扩展",
+             text: "Takes out widgets and share buttons and other extras that come with \(name)",
+             helps: "Turn it on if you don't use them or \(name) won't install",
+             mind: "Widgets you placed on the Home Screen disappear"
+@@ -713,7 +713,7 @@ struct OptionsPage: View {
+ 
+     private var watchInfo: OptionInfo {
+         OptionInfo(
+-            icon: "clock", title: "Remove Watch app",
++            icon: "clock", title: "移除 Watch 应用",
+             text: "Takes out the Apple Watch part of \(name)",
+             helps: "Turn it on to save space if you don't need it on your watch"
+         )
+@@ -721,7 +721,7 @@ struct OptionsPage: View {
+ 
+     private var filesInfo: OptionInfo {
+         OptionInfo(
+-            icon: "folder", title: "Show in Files",
++            icon: "folder", title: "在文件中显示",
+             text: "Gives \(name) a folder in the Files app under On My iPhone",
+             helps: "Turn it on to move files in and out or to back them up"
+         )
+@@ -729,7 +729,7 @@ struct OptionsPage: View {
+ 
+     private var olderInfo: OptionInfo {
+         OptionInfo(
+-            icon: "older", title: "Allow older iOS",
++            icon: "older", title: "允许旧版 iOS",
+             text: "Lets \(name) install on iOS 15 and later",
+             helps: "Turn it on if it says your iOS is too old",
+             mind: "It may close by itself if it really needs something newer"
+@@ -738,7 +738,7 @@ struct OptionsPage: View {
+ 
+     private var devicesInfo: OptionInfo {
+         OptionInfo(
+-            icon: "phone", title: "Allow any device",
++            icon: "phone", title: "允许任何设备",
+             text: "Lets \(name) install even if it was made for other iPhones or iPads",
+             helps: "Turn it on if it says it doesn't fit your iPhone",
+             mind: "Things your iPhone doesn't have still won't work"
+diff --git a/Freeside/Screens/PairingSteps.swift b/Freeside/Screens/PairingSteps.swift
+index 379d214..61c5cd9 100644
+--- a/Freeside/Screens/PairingSteps.swift
++++ b/Freeside/Screens/PairingSteps.swift
+@@ -43,20 +43,20 @@ struct PairingSteps<Header: View>: View {
+ 
+     private var title: String {
+         switch pairing.stage {
+-        case .idle: pairing.canCreate ? "Pair your iPhone once" : "Add a pairing file"
+-        case .starting, .waiting: "Now go to Settings"
+-        case .code: "Type in this code"
+-        case .paired: "Your iPhone is paired"
++        case .idle: pairing.canCreate ? "配对一次 iPhone" : "添加配对文件"
++        case .starting, .waiting: "现在去设置"
++        case .code: "输入这个验证码"
++        case .paired: "iPhone 已配对"
+         }
+     }
+ 
+     private var line: String {
+         switch pairing.stage {
+-        case .idle: "Apple needs to know which iPhone it's for"
+-        case .starting: "Freeside shows up there in a moment"
+-        case .waiting: "Freeside waits for you there"
+-        case .code: "Settings asks you for it"
+-        case .paired: next ?? "You don't have to do this again"
++        case .idle: "Apple 需要知道是哪台 iPhone"
++        case .starting: "Freeside 一会儿会出现在那里"
++        case .waiting: "Freeside 在那里等你"
++        case .code: "设置会向你要它"
++        case .paired: next ?? "不用再做一次了"
+         }
+     }
+ 
+@@ -67,14 +67,14 @@ struct PairingSteps<Header: View>: View {
+         let isDone = pairing.stage == .paired
+         return VStack(spacing: 0) {
+             if pairing.canCreate {
+-                Row(icon: "settings", title: "Open Developer Mode", line: "Under Privacy & Security") { tick(isDone) }
+-                Row(icon: "phone", title: "Tap Pair with Freeside", line: "Only while Freeside waits") {
++                Row(icon: "settings", title: "打开开发者模式", line: "在隐私与安全性里") { tick(isDone) }
++                Row(icon: "phone", title: "点“与 Freeside 配对”", line: "仅在 Freeside 等待时") {
+                     if isWaiting { ProgressView().controlSize(.small) } else { tick(isDone) }
+                 }
+-                Row(icon: "key", title: "Type in the code", line: "It comes as a notification") { tick(isDone) }
++                Row(icon: "key", title: "输入验证码", line: "它会以通知形式到来") { tick(isDone) }
+             } else {
+-                Row(icon: "phone", title: "Make one on a computer", line: "Freeside can do it itself from iOS 27") { EmptyView() }
+-                Row(icon: "folder", title: "Pick it here", line: "A .plist or .mobiledevicepairing file") { tick(isDone) }
++                Row(icon: "phone", title: "在电脑上制作", line: "Freeside 从 iOS 27 起可自己完成") { EmptyView() }
++                Row(icon: "folder", title: "在这里选", line: " .plist 或 .mobiledevicepairing 文件") { tick(isDone) }
+             }
+         }
+         .padding(.vertical, 6)
+@@ -92,17 +92,17 @@ struct PairingSteps<Header: View>: View {
+         VStack(spacing: 4) {
+             switch pairing.stage {
+             case .idle where pairing.problem == .notAllowed:
+-                Pill(title: "Open Settings", icon: "settings", wide: true, loud: true) { UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!) }
+-                Pill(title: "Try again", wide: true) { pairing.start() }.padding(.top, 4)
+-                QuietButton(title: "Not now", action: leave)
++                Pill(title: "打开设置", icon: "settings", wide: true, loud: true) { UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!) }
++                Pill(title: "重试", wide: true) { pairing.start() }.padding(.top, 4)
++                QuietButton(title: "暂不", action: leave)
+             case .idle:
+-                if pairing.canCreate { Pill(title: "Create pairing file", icon: "phone", wide: true, loud: true) { pairing.start() } }
+-                Pill(title: pairing.canCreate ? "I have one already" : "Pick pairing file", icon: "folder", wide: true, loud: !pairing.canCreate) { isPicking = true }
++                if pairing.canCreate { Pill(title: "创建配对文件", icon: "phone", wide: true, loud: true) { pairing.start() } }
++                Pill(title: pairing.canCreate ? "我已经有了" : "选配对文件", icon: "folder", wide: true, loud: !pairing.canCreate) { isPicking = true }
+                     .padding(.top, 4)
+-                QuietButton(title: "Not now", action: leave)
++                QuietButton(title: "暂不", action: leave)
+             case .starting, .waiting, .code:
+-                Pill(title: "Open Settings", icon: "settings", wide: true, loud: true) { Pairing.openSettings() }
+-                QuietButton(title: "Cancel") { pairing.stop() }
++                Pill(title: "打开设置", icon: "settings", wide: true, loud: true) { Pairing.openSettings() }
++                QuietButton(title: "取消") { pairing.stop() }
+             case .paired:
+                 // As high as before, so the sheet stays as it is until it goes on.
+                 Color.clear.frame(height: 98)
+diff --git a/Freeside/Screens/ProfileFlow.swift b/Freeside/Screens/ProfileFlow.swift
+index 6ede8f9..b6389cd 100644
+--- a/Freeside/Screens/ProfileFlow.swift
++++ b/Freeside/Screens/ProfileFlow.swift
+@@ -22,7 +22,7 @@ struct ProfileFlow: View {
+     var use: (String) -> Void = { _ in }
+     var then: (() -> Void)?
+     /// Without an app: what signing in is good for, and what goes on after it. Else the sheet closes.
+-    private var reason = "Then Freeside can create profiles for you"
++    private var reason = "然后 Freeside 就能为你创建描述文件"
+     private var signedIn: (() -> Void)?
+ 
+     @Environment(AppLibrary.self) private var library
+@@ -129,7 +129,7 @@ struct ProfileFlow: View {
+             case .code: enterCode.transition(.blurReplace)
+             case .choose: if let app { choose(app).transition(.blurReplace) }
+             case .pair:
+-                PairingSteps(next: base ? "Then Freeside makes its profile" : app.map { "Now \($0.shownName) gets its profile" }, leave: { dismiss() }) {
++                PairingSteps(next: base ? "然后 Freeside 制作它的描述文件" : app.map { "Now \($0.shownName) gets its profile" }, leave: { dismiss() }) {
+                     guard app != nil else { return dismiss() }
+                     withAnimation(Motion.glide) { stage = .create }
+                 } header: { title, line, isProblem in header(title, line, isProblem) }
+@@ -169,8 +169,8 @@ struct ProfileFlow: View {
+     private func intro(_ app: AppItem) -> some View {
+         let name = targetName
+         let isStuck = cost == .tooMuch
+-        let title: String = if isStuck { "No App IDs left" }
+-            else if base { "One profile for every app" }
++        let title: String = if isStuck { "没有剩余 App ID" }
++            else if base { "所有应用共用一个描述文件" }
+             else { "A profile just for \(name)" }
+         let line: String = if isStuck { "New ones come in a few days" }
+             else if base { "Freeside's own profile is made for your current certificate" }
+@@ -193,23 +193,23 @@ struct ProfileFlow: View {
+                 if isStuck {
+                     // One that is there already is the way out.
+                     if !others.isEmpty { useAnother(loud: true).padding(.bottom, 4) }
+-                    if let without { Pill(title: "Install without it", wide: true, loud: others.isEmpty, action: without) }
++                    if let without { Pill(title: "不带它安装", wide: true, loud: others.isEmpty, action: without) }
+                     else if others.isEmpty { Pill(title: "OK", wide: true, loud: true) { dismiss() } }
+-                    if without != nil || !others.isEmpty { QuietButton(title: "Not now") { dismiss() } }
++                    if without != nil || !others.isEmpty { QuietButton(title: "暂不") { dismiss() } }
+                 } else {
+-                    Pill(title: account.isSignedIn ? (base ? "Create the Freeside profile" : "Create profile for \(name)") : "Sign in with Apple ID",
++                    Pill(title: account.isSignedIn ? (base ? "创建 Freeside 描述文件" : "Create profile for \(name)") : "用 Apple ID 登录",
+                          icon: account.isSignedIn ? "verified" : "apple",
+                          wide: true, loud: true) { withAnimation(Motion.glide) { stage = account.isSignedIn ? ready : .signIn } }
+                     if account.isSignedIn, !others.isEmpty { useAnother(loud: false).padding(.top, 4) }
+                     if base { QuietButton(title: "Add a profile file instead", icon: "folder") { openSigning() } }
+-                    QuietButton(title: without == nil ? "Not now" : "Install without it") { if let without { without() } else { dismiss() } }
++                    QuietButton(title: without == nil ? "暂不" : "不带它安装") { if let without { without() } else { dismiss() } }
+                 }
+             }
+         }
+     }
+ 
+     private func useAnother(loud: Bool) -> some View {
+-        Pill(title: "Use one you already have", icon: "id", wide: true, loud: loud) { withAnimation(Motion.glide) { stage = .choose } }
++        Pill(title: "用你已有的", icon: "id", wide: true, loud: loud) { withAnimation(Motion.glide) { stage = .choose } }
+     }
+ 
+     // MARK: A new App ID or one that is there
+@@ -217,10 +217,10 @@ struct ProfileFlow: View {
+     private func choose(_ app: AppItem) -> some View {
+         let own = account.cost(of: SigningProfiles.shared.appID(for: app.bundle))
+         return VStack(spacing: 20) {
+-            header("Choose an App ID", "\(app.shownName) installs with the one you tap")
++            header("选择 App ID", "\(app.shownName) installs with the one you tap")
+             if own != .tooMuch {
+                 Button { pick("") } label: {
+-                    choice(app.shownArt, app.shownName, own == .none ? "Its own" : "A new one for \(app.shownName)",
++                    choice(app.shownArt, app.shownName, own == .none ? "它自己的" : "A new one for \(app.shownName)",
+                            own == .none ? "You have it already" : costLine(own), isChosen: chosen.isEmpty)
+                 }
+                 .buttonStyle(Pressable())
+@@ -228,7 +228,7 @@ struct ProfileFlow: View {
+             }
+             if !others.isEmpty {
+                 VStack(alignment: .leading, spacing: 8) {
+-                    Text("Already on your Apple ID").font(.footnote.weight(.medium)).foregroundStyle(Palette.quiet)
++                    Text("已在你的 Apple ID 上").font(.footnote.weight(.medium)).foregroundStyle(Palette.quiet)
+                         .accessibilityAddTraits(.isHeader)
+                         .padding(.horizontal, 18)
+                     // Five at most, the others scroll. Else the sheet would fill the whole screen.
+@@ -236,12 +236,12 @@ struct ProfileFlow: View {
+                         choice(library.art(of: item.name), item.name, item.name, item.id, isChosen: chosen == item.id)
+                     }
+                     .pane(in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+-                    Text("These don't use up a new one").font(.footnote).foregroundStyle(Palette.quiet)
++                    Text("这些不占用新名额").font(.footnote).foregroundStyle(Palette.quiet)
+                         .fixedSize(horizontal: false, vertical: true)
+                         .padding(.horizontal, 18)
+                 }
+             }
+-            QuietButton(title: "Cancel") { dismiss() }
++            QuietButton(title: "取消") { dismiss() }
+         }
+     }
+ 
+@@ -286,7 +286,7 @@ struct ProfileFlow: View {
+ 
+     private var signIn: some View {
+         VStack(spacing: 20) {
+-            header("Sign in with Apple ID", triesAnother ? "Trying another way" : app.map { "Apple creates a profile for \($0.shownName)" } ?? reason)
++            header("用 Apple ID 登录", triesAnother ? "换种方式试" : app.map { "Apple creates a profile for \($0.shownName)" } ?? reason)
+             VStack(spacing: 0) {
+                 TextField("Email", text: $email, prompt: Text("Email").foregroundStyle(Palette.faint))
+                     .style(.row)
+@@ -299,7 +299,7 @@ struct ProfileFlow: View {
+                     .onSubmit { toPassword += 1 }
+                     .frame(minHeight: 52)
+                 HStack(spacing: 8) {
+-                    PasswordField(prompt: "Password", text: $password, isShown: isShown, startsTyping: false, takesOver: toPassword, submit: check)
++                    PasswordField(prompt: "密码", text: $password, isShown: isShown, startsTyping: false, takesOver: toPassword, submit: check)
+                     ShowButton(isShown: $isShown)
+                 }
+                 .frame(minHeight: 52)
+@@ -311,12 +311,12 @@ struct ProfileFlow: View {
+ 
+             VStack(spacing: 8) {
+                 // With an answer nobody expected the details take that place, so there is something to go by.
+-                Text((problem == .unknown ? account.lastError : nil) ?? "Your password goes straight to Apple and is never saved")
++                Text((problem == .unknown ? account.lastError : nil) ?? "密码直达 Apple，绝不保存")
+                     .font(.footnote).foregroundStyle(Palette.quiet).multilineTextAlignment(.center)
+                     .fixedSize(horizontal: false, vertical: true)
+                     .padding(.bottom, 2)
+-                Pill(title: work == nil ? "Sign in" : "Signing in", wide: true, loud: true, isBusy: work != nil, action: check)
+-                QuietButton(title: "Cancel") { dismiss() }
++                Pill(title: work == nil ? "登录" : "登录中", wide: true, loud: true, isBusy: work != nil, action: check)
++                QuietButton(title: "取消") { dismiss() }
+             }
+         }
+         .task {
+@@ -352,17 +352,17 @@ struct ProfileFlow: View {
+ 
+     private var enterCode: some View {
+         VStack(spacing: 24) {
+-            header("Type in the code", isTexted ? "Apple sent you a text message" : "It shows on your Apple devices")
++            header("输入验证码", isTexted ? "Apple 已发短信给你" : "它会显示在你的 Apple 设备上")
+             CodeField(code: $code, phase: codePhase, misses: misses, submit: finish)
+                 .onChange(of: code) {
+                     guard !code.isEmpty else { return }
+                     withAnimation(Motion.glide) { (problem, codePhase) = (nil, .typing) }
+                 }
+             VStack(spacing: 4) {
+-                Pill(title: isTexted ? "Send it again" : "Get a text message instead", wide: true) {
++                Pill(title: isTexted ? "重新发送" : "改用短信", wide: true) {
+                     sendText()
+                 }
+-                QuietButton(title: "Back") {
++                QuietButton(title: "返回") {
+                     work?.cancel()
+                     account.stopSigningIn()
+                     (work, problem, isTexted, codePhase) = (nil, nil, false, .typing)
+@@ -434,7 +434,7 @@ struct ProfileFlow: View {
+     static func count(_ number: Int) -> String { number == 0 ? "no App IDs" : number == 1 ? "1 App ID" : "\(number) App IDs" }
+ 
+     private func costLine(_ cost: AppleAccount.Cost) -> String {
+-        if case .one(let left) = cost { "Uses 1 of your \(Self.count(left))" } else { "This only takes a moment" }
++        if case .one(let left) = cost { "Uses 1 of your \(Self.count(left))" } else { "这很快就好" }
+     }
+ 
+     private func create(_ app: AppItem) -> some View {
+@@ -455,13 +455,13 @@ struct ProfileFlow: View {
+             steps: [
+                 .init(title: "Adding your iPhone", icon: "phone"),
+                 step1,
+-                .init(title: base ? "Refreshing Freeside's profile" : "Creating the profile", icon: "verified")
++                .init(title: base ? "正在刷新 Freeside 描述文件" : "Creating the profile", icon: "verified")
+             ],
+             weakStep: 1,
+             running: "Creating a profile",
+             line: costLine(cost),
+             detail: targetAppID,
+-            hint: waiting.map { "\($0) right after that" } ?? "Keep Freeside open until it's done",
++            hint: waiting.map { "\($0) right after that" } ?? "保持 Freeside 打开直到完成",
+             done: base ? "Freeside's profile is ready" : "\(name) has its profile",
+             doneLine: doneLine,
+             failed: "Couldn't create the profile",
+@@ -511,11 +511,11 @@ struct ProfileSheet: View {
+         FittedSheet {
+             if let app, !isReady {
+                 VStack(spacing: 24) {
+-                    SheetHeader(picture: .app(art: app.shownArt, name: app.shownName), title: "Set up signing first",
+-                                text: "Apple needs your certificate to create a profile", detail: app.shownBundle)
++                    SheetHeader(picture: .app(art: app.shownArt, name: app.shownName), title: "先设置签名",
++                                text: "Apple 需要你的证书来创建描述文件", detail: app.shownBundle)
+                     VStack(spacing: 4) {
+-                        Pill(title: "Set Up Signing", icon: "key", wide: true, loud: true) { isSigning = true }
+-                        QuietButton(title: "Not now") { dismiss() }
++                        Pill(title: "设置签名", icon: "key", wide: true, loud: true) { isSigning = true }
++                        QuietButton(title: "暂不") { dismiss() }
+                     }
+                 }
+             } else {
+@@ -527,7 +527,7 @@ struct ProfileSheet: View {
+         }) {
+             NavigationStack {
+                 SigningIdentityPage().toolbar {
+-                    ToolbarItem(placement: .confirmationAction) { Button("Done") { isSigning = false } }
++                    ToolbarItem(placement: .confirmationAction) { Button("完成") { isSigning = false } }
+                 }
+             }
+             .presentationDragIndicator(.visible)
+diff --git a/Freeside/Screens/ServersPage.swift b/Freeside/Screens/ServersPage.swift
+index af67951..caf120f 100644
+--- a/Freeside/Screens/ServersPage.swift
++++ b/Freeside/Screens/ServersPage.swift
+@@ -9,8 +9,8 @@ struct ServersPage: View {
+ 
+     var body: some View {
+         VStack(alignment: .leading, spacing: 22) {
+-            Text(servers.hasPhone ? "Your iPhone signs in to Apple by itself. If that doesn't work one of these servers helps. They never get your email or password"
+-                : "Apple only lets real devices sign in and these servers help with that. They never get your email or password")
++            Text(servers.hasPhone ? "你的 iPhone 自己登录 Apple。不行时由这些服务器帮忙。它们拿不到你的邮箱和密码"
++                : "Apple 只让真机登录，这些服务器帮忙完成。它们拿不到你的邮箱和密码")
+                 .style(.line, Palette.quiet)
+                 .fixedSize(horizontal: false, vertical: true)
+                 .padding(.horizontal, 18)
+@@ -18,7 +18,7 @@ struct ServersPage: View {
+             GroupCard {
+                 Button { choose(nil) } label: {
+                     Row(icon: servers.hasPhone ? "phone" : "server", iconColor: servers.chosen == nil ? Palette.steel : Palette.quiet,
+-                        title: servers.hasPhone ? "This iPhone goes first" : "Freeside picks one", line: "Best for almost everyone") {
++                        title: servers.hasPhone ? "This iPhone goes first" : "Freeside 会选一个", line: "适合绝大多数人") {
+                         tick(servers.chosen == nil)
+                     }
+                 }
+@@ -28,16 +28,16 @@ struct ServersPage: View {
+ 
+             GroupCard(title: "Or start with a server") {
+                 ForEach(servers.all) { server in row(server) }
+-                Button { popup = ask } label: { Row(icon: "plus", title: "Add your own") { EmptyView() } }.buttonStyle(Pressable())
++                Button { popup = ask } label: { Row(icon: "plus", title: "添加你自己的") { EmptyView() } }.buttonStyle(Pressable())
+             }
+ 
+-            QuietButton(title: "Check them again", icon: "refresh") { checks += 1 }
++            QuietButton(title: "重新检查", icon: "refresh") { checks += 1 }
+         }
+         .animation(Motion.glide, value: servers.chosen)
+         .animation(Motion.glide, value: servers.health)
+         .animation(Motion.glide, value: servers.mine)
+         .padding(.top, 4)
+-        .page("Sign-in servers")
++        .page("登录服务器")
+         .popup($popup)
+         .undoBar(gone) { gone = nil }
+         .task(id: checks) { await servers.check() }
+@@ -48,7 +48,7 @@ struct ServersPage: View {
+         return HStack(spacing: 0) {
+             Button { choose(server.id) } label: {
+                 Row(icon: "server", iconColor: isFirst ? Palette.steel : Palette.quiet, title: server.name,
+-                    line: server.isMine ? "Yours" : server.host) {
++                    line: server.isMine ? "你的" : server.host) {
+                     HStack(spacing: 10) {
+                         health(server)
+                         tick(isFirst)
+@@ -71,7 +71,7 @@ struct ServersPage: View {
+         switch servers.health[server.id] {
+         case .checking, nil: ProgressView().controlSize(.small)
+         case .works(let ms): Text(ms < 400 ? "Fast" : "Works").style(.line, Palette.good)
+-        case .silent: Text("No answer").style(.line, Palette.warn)
++        case .silent: Text("无响应").style(.line, Palette.warn)
+         }
+     }
+ 
+diff --git a/Freeside/Screens/SettingsView.swift b/Freeside/Screens/SettingsView.swift
+index 6041025..0da0d1f 100644
+--- a/Freeside/Screens/SettingsView.swift
++++ b/Freeside/Screens/SettingsView.swift
+@@ -20,31 +20,31 @@ struct SettingsView: View {
+     var body: some View {
+         VStack(spacing: 22) {
+             account
+-            GroupCard(title: "Device Access") {
+-                StatusRow(icon: "access", title: "Status", value: device.verificationTitle,
++            GroupCard(title: "设备访问") {
++                StatusRow(icon: "access", title: "状态", value: device.verificationTitle,
+                           color: device.verificationColor, sign: device.verificationSign)
+-                Row(icon: "clock", title: "Last started", value: device.lastVerified)
++                Row(icon: "clock", title: "上次启动", value: device.lastVerified)
+                 if device.isOSVersionSupported, !inContainer, signingStatus.ready {
+                     Button { show(.verify) } label: {
+-                        Row(icon: "refresh", title: device.isRunning ? "Start again" : "Start Device Access") { Chevron() }
++                        Row(icon: "refresh", title: device.isRunning ? "重新启动" : "启动设备访问") { Chevron() }
+                     }
+                     .buttonStyle(Pressable())
+                     .disabled(device.verification == .running)
+                 }
+             }
+-            GroupCard(title: "Signing") {
++            GroupCard(title: "签名") {
+                 NavigationLink { SigningIdentityPage() } label: {
+-                    StatusRow(icon: "key", title: "Certificate", value: signingStatus.title,
++                    StatusRow(icon: "key", title: "证书", value: signingStatus.title,
+                               color: signingStatus.color, sign: .more)
+                 }
+                 .buttonStyle(Pressable())
+-                StatusRow(icon: "verified", title: "Profile", value: device.profileTitle,
++                StatusRow(icon: "verified", title: "描述文件", value: device.profileTitle,
+                           color: device.profileColor, sign: device.profileSign)
+             }
+             GroupCard(title: "App") {
+                 version
+                 NavigationLink { TweaksPage() } label: {
+-                    Row(icon: "tweak", title: "Tweaks") {
++                    Row(icon: "tweak", title: "插件") {
+                         HStack(spacing: 6) {
+                             if tweaks > 0 { Text("\(tweaks)").style(.row, Palette.quiet) }
+                             Chevron()
+@@ -55,11 +55,11 @@ struct SettingsView: View {
+             }
+             GroupCard(title: "Help") {
+                 NavigationLink { LogsView() } label: {
+-                    Row(icon: "logs", title: "Logs") { Chevron() }
++                    Row(icon: "logs", title: "日志") { Chevron() }
+                 }
+                 .buttonStyle(Pressable())
+                 Button { popup = .report(report) } label: {
+-                    Row(icon: "warning", title: "Report a problem") { Chevron() }
++                    Row(icon: "warning", title: "报告问题") { Chevron() }
+                 }
+                 .buttonStyle(Pressable())
+             }
+@@ -73,7 +73,7 @@ struct SettingsView: View {
+         .onReceive(NotificationCenter.default.publisher(for: .signingIdentityChanged)) { _ in
+             signingStatus = SigningIdentityStatus.current()
+         }
+-        .page("Settings", isTab: true)
++        .page("设置", isTab: true)
+         .navigationDestination(isPresented: $showsDesignPreview) { DesignPreviewPage() }
+         .popup($popup)
+     }
+@@ -85,9 +85,9 @@ struct SettingsView: View {
+             HStack(spacing: 14) {
+                 Avatar(size: 52)
+                 VStack(alignment: .leading, spacing: 2) {
+-                    Text(account.isSignedIn ? account.shownName : "Sign in to use profiles").font(.title3.weight(.semibold)).foregroundStyle(Palette.ink)
++                    Text(account.isSignedIn ? account.shownName : "登录以使用描述文件").font(.title3.weight(.semibold)).foregroundStyle(Palette.ink)
+                         .minimumScaleFactor(0.7)
+-                    Text(account.email ?? "Optional and free").style(.line, Palette.quiet)
++                    Text(account.email ?? "可选且免费").style(.line, Palette.quiet)
+                         .lineLimit(account.isSignedIn ? 1 : nil).truncationMode(.middle)
+                 }
+                 .multilineTextAlignment(.leading)
+@@ -111,32 +111,32 @@ struct SettingsView: View {
+     @ViewBuilder private var version: some View {
+         if updates.hasUpdate {
+             Link(destination: updates.releaseURL) {
+-                StatusRow(icon: "version", title: "Version", value: "\(updates.latestVersion) is out", color: Palette.good, sign: .more)
++                StatusRow(icon: "version", title: "版本", value: "\(updates.latestVersion) is out", color: Palette.good, sign: .more)
+             }
+             .buttonStyle(Pressable())
+         } else {
+-            Row(icon: "version", title: "Version", value: updates.currentVersion)
++            Row(icon: "version", title: "版本", value: updates.currentVersion)
+         }
+     }
+ 
+     /// Plain text on the page, without glass. Kept in step with the README.
+     private var about: some View {
+         VStack(alignment: .leading, spacing: 8) {
+-            Text("About").style(.label, Palette.quiet).accessibilityAddTraits(.isHeader)
+-            Text("On-device IPA signer and installer built on lara-f2 / lara-nonce and Terminus. Open source under AGPL-3.0. Not made or approved by Apple.")
++            Text("关于").style(.label, Palette.quiet).accessibilityAddTraits(.isHeader)
++            Text("基于 lara-f2 / lara-nonce 与 Terminus 的本机 IPA 签名安装器。AGPL-3.0 开源。非 Apple 制作或认可。")
+                 .style(.line, Palette.faint)
+                 .fixedSize(horizontal: false, vertical: true)
+-            Text("Icons by 480 Design under CC BY 4.0").style(.line, Palette.faint)
++            Text("图标来自 480 Design，CC BY 4.0").style(.line, Palette.faint)
+             Button(action: developerTapped) {
+                 HStack(spacing: 10) {
+                     Icon("github", size: 26).foregroundStyle(Palette.ink)
+-                    Text("Developed by enzoreael").style(.row).fontWeight(.medium)
++                    Text("作者 enzoreael").style(.row).fontWeight(.medium)
+                 }
+                 .frame(minHeight: 48)
+                 .contentShape(.rect)
+             }
+             .buttonStyle(Pressable())
+-            .accessibilityHint("Opens Freeside on GitHub")
++            .accessibilityHint("打开 GitHub 上的 Freeside")
+         }
+         .frame(maxWidth: .infinity, alignment: .leading)
+         .padding(.horizontal, 18)
+@@ -181,8 +181,8 @@ struct DesignPreviewPage: View {
+                 .padding(.horizontal, 18)
+             Group {
+                 GroupCard(title: "Runs") {
+-                    Row(title: "Next run fails with") {
+-                        Picker("Next run fails with", selection: $device.failsNext) {
++                    Row(title: "下次运行失败于") {
++                        Picker("下次运行失败于", selection: $device.failsNext) {
+                             Text("Nothing").tag(Problem?.none)
+                             ForEach(Problem.allCases, id: \.self) { Text($0.rawValue).tag(Problem?.some($0)) }
+                         }
+@@ -190,9 +190,9 @@ struct DesignPreviewPage: View {
+                         .tint(Palette.steel)
+                     }
+                 }
+-                GroupCard(title: "Device and signing") {
++                GroupCard(title: "设备与签名") {
+                     Toggle(isOn: $pretendsSigning) {
+-                        Text("Pretend signing is set up").style(.row)
++                        Text("假装签名已设置").style(.row)
+                     }
+                     .tint(Palette.steel)
+                     .padding(.horizontal, 18)
+@@ -201,7 +201,7 @@ struct DesignPreviewPage: View {
+                         SigningIdentityStatus.pretendsReady = on
+                     }
+                     Toggle(isOn: $device.pretendsUnsupported) {
+-                        Text("Pretend unsupported iOS").style(.row)
++                        Text("假装 iOS 不支持").style(.row)
+                     }
+                     .tint(Palette.steel)
+                     .padding(.horizontal, 18)
+@@ -212,15 +212,15 @@ struct DesignPreviewPage: View {
+                         let added = library.add(Sample.files[0])
+                         show(.shared(added))
+                     } label: {
+-                        Row(title: "Pretend an IPA was shared") { EmptyView() }
++                        Row(title: "假装共享了 IPA") { EmptyView() }
+                     }
+                     .buttonStyle(Pressable())
+                     Button { device.showRestartNeeded() } label: {
+-                        Row(title: "Show Restart Needed") { EmptyView() }
++                        Row(title: "显示需要重启") { EmptyView() }
+                     }
+                     .buttonStyle(Pressable())
+                     Button { device.restart() } label: {
+-                        Row(title: "Pretend it restarted") { EmptyView() }
++                        Row(title: "假装已重启") { EmptyView() }
+                     }
+                     .buttonStyle(Pressable())
+                     Button {
+@@ -229,14 +229,14 @@ struct DesignPreviewPage: View {
+                         pretendsSigning = false
+                         SigningIdentityStatus.pretendsReady = false
+                     } label: {
+-                        Row(title: "Turn all preview states off") { EmptyView() }
++                        Row(title: "关闭全部预览状态") { EmptyView() }
+                     }
+                     .buttonStyle(Pressable())
+                 }
+             }
+         }
+         .padding(.top, 8)
+-        .page("Design preview")
++        .page("设计预览")
+         .onAppear {
+             // Preview switches are never carried over from an earlier visit or
+             // mistaken for the real signing state.
+diff --git a/Freeside/Screens/SigningIdentityPage.swift b/Freeside/Screens/SigningIdentityPage.swift
+index 4668a84..a5ce577 100644
+--- a/Freeside/Screens/SigningIdentityPage.swift
++++ b/Freeside/Screens/SigningIdentityPage.swift
+@@ -14,7 +14,7 @@ struct SigningIdentityStatus {
+     var hasProfileFile: Bool
+ 
+     var ready: Bool { certReady && profileReady }
+-    var title: String { ready ? "Ready" : "Setup Needed" }
++    var title: String { ready ? "就绪" : "需要设置" }
+     var color: Color { ready ? Palette.good : Palette.steel }
+ 
+     /// Design preview: act as if a certificate was added.
+@@ -24,7 +24,7 @@ struct SigningIdentityStatus {
+ 
+     static func current() -> SigningIdentityStatus {
+         if pretendsReady {
+-            return SigningIdentityStatus(certificate: "Added", profile: "Freeside's own",
++            return SigningIdentityStatus(certificate: "已添加", profile: "Freeside 自带",
+                                          certReady: true, profileReady: true, canRemove: true, hasProfileFile: true)
+         }
+         let fm = FileManager.default
+@@ -44,35 +44,35 @@ struct SigningIdentityStatus {
+         if has(docs, "signing.p12") {
+             // A wrong password shows here and not only while installing.
+             certReady = SigningCertificate.current() != nil
+-            cert = certReady ? "Added" : "Add it again"
++            cert = certReady ? "已添加" : "重新添加"
+         } else if has(docs, "signing_cert.pem") && has(docs, "signing_key.pem") {
+-            cert = "Added"; certReady = true
++            cert = "已添加"; certReady = true
+         } else if has(docs, "signing_cert.pem") {
+-            cert = "Add its key too"; certReady = false
++            cert = "把密钥也加上"; certReady = false
+         } else if has(docs, "signing_key.pem") {
+-            cert = "Add the certificate too"; certReady = false
++            cert = "把证书也加上"; certReady = false
+         } else if hasBundle("signing.p12") {
+-            cert = "Built in"; certReady = true
++            cert = "内置"; certReady = true
+         } else if hasBundle("signing_cert.pem") && hasBundle("signing_key.pem") {
+-            cert = "Built in"; certReady = true
++            cert = "内置"; certReady = true
+         } else {
+-            cert = "Missing"; certReady = false
++            cert = "缺失"; certReady = false
+         }
+ 
+         var profile: String
+         var profileReady: Bool
+         if has(docs, "signing.mobileprovision") {
+-            profile = "Added"; profileReady = true
++            profile = "已添加"; profileReady = true
+         } else if hasBundle("signing.mobileprovision") {
+-            profile = "Built in"; profileReady = true
++            profile = "内置"; profileReady = true
+         } else if hasBundle("embedded.mobileprovision") {
+-            profile = "Freeside's own"; profileReady = true
++            profile = "Freeside 自带"; profileReady = true
+         } else {
+-            profile = "Missing"; profileReady = false
++            profile = "缺失"; profileReady = false
+         }
+ 
+         let hasFile = profileReady
+-        if !hasFile, AppleAccount.shared.isSignedIn { (profile, profileReady) = ("Created when needed", true) }
++        if !hasFile, AppleAccount.shared.isSignedIn { (profile, profileReady) = ("需要时创建", true) }
+ 
+         let removable = ["signing.p12", "signing_cert.pem", "signing_key.pem",
+                          "signing.mobileprovision", "signing_entitlements.plist",
+@@ -239,11 +239,11 @@ struct SigningIdentityPage: View {
+ 
+     var body: some View {
+         VStack(alignment: .leading, spacing: 22) {
+-            Text("Freeside signs apps with your own certificate. It stays on this iPhone unless you export it")
++            Text("Freeside 用你自己的证书给应用签名。证书只留在这台 iPhone 上，除非你导出")
+                 .style(.line, Palette.quiet)
+                 .fixedSize(horizontal: false, vertical: true)
+                 .padding(.horizontal, 18)
+-            Text("Freeside uses one profile for every app. Add another only if you want a separate App ID for an app.")
++            Text("Freeside 所有应用共用一个描述文件。只有想给某个应用单独 App ID 时才需另加。")
+                 .style(.line, Palette.faint)
+                 .fixedSize(horizontal: false, vertical: true)
+                 .padding(.horizontal, 18)
+@@ -253,9 +253,9 @@ struct SigningIdentityPage: View {
+             }
+ 
+             GroupCard {
+-                StatusRow(icon: "key", title: "Certificate", value: status.certificate,
++                StatusRow(icon: "key", title: "证书", value: status.certificate,
+                           color: status.certReady ? Palette.good : Palette.warn, sign: status.certReady ? .check : .warning)
+-                StatusRow(icon: "verified", title: "Profile", value: status.profile,
++                StatusRow(icon: "verified", title: "描述文件", value: status.profile,
+                           color: status.profileReady ? Palette.good : Palette.warn, sign: status.profileReady ? .check : .warning)
+             }
+ 
+@@ -263,7 +263,7 @@ struct SigningIdentityPage: View {
+                 GroupCard(title: "Saved profiles") {
+                     ForEach(profiles) { profile in
+                         Row(icon: "verified", title: profile.displayName,
+-                            line: profile.wildcard ? "Works for any app" : profile.appID) { EmptyView() }
++                            line: profile.wildcard ? "适合任何应用" : profile.appID) { EmptyView() }
+                     }
+                 }
+             }
+@@ -271,18 +271,18 @@ struct SigningIdentityPage: View {
+             CertificateCard(sheet: $sheet)
+ 
+             Group {
+-                GroupCard(title: "Or get it from") {
++                GroupCard(title: "或从这里获取") {
+                     choice("sidestore", "SideStore") { openStore(.sideStore) }
+                     choice("altstore", "AltStore") { openStore(.altStore) }
+                     choice("zeus", "Zeus") { popup = zeus }
+                 }
+ 
+-                GroupCard(title: "Profile") {
+-                    choice("folder", "Add a file", "A .mobileprovision file") { isPicking = true }
++                GroupCard(title: "描述文件") {
++                    choice("folder", "添加文件", " .mobileprovision 文件") { isPicking = true }
+                     NavigationLink { AccountPage() } label: {
+                         Row(icon: account.isSignedIn ? "account" : "apple",
+-                            title: account.isSignedIn ? account.shownName : "Sign in with Apple ID",
+-                            line: "Freeside creates profiles for you") { Chevron() }
++                            title: account.isSignedIn ? account.shownName : "用 Apple ID 登录",
++                            line: "Freeside 为你创建描述文件") { Chevron() }
+                     }
+                     .buttonStyle(Pressable())
+                 }
+@@ -291,18 +291,18 @@ struct SigningIdentityPage: View {
+             .opacity(container == nil ? 1 : 0.45)
+ 
+             if status.canRemove, container == nil {
+-                QuietButton(title: "Remove certificate", icon: "trash", color: Palette.fail) {
++                QuietButton(title: "移除证书", icon: "trash", color: Palette.fail) {
+                     popup = Popup(
+-                        icon: "key", color: Palette.steel, title: "Remove your certificate?",
+-                        text: "Your apps stay but you can't install or update any until you add one again",
+-                        choices: [.init(title: "Remove", icon: "trash", look: .danger) { withAnimation(Motion.glide) { removeImported() } }]
++                        icon: "key", color: Palette.steel, title: "移除你的证书？",
++                        text: "应用还在，但重新添加前不能安装或更新",
++                        choices: [.init(title: "移除", icon: "trash", look: .danger) { withAnimation(Motion.glide) { removeImported() } }]
+                     )
+                 }
+             }
+         }
+         .animation(Motion.glide, value: status.ready)
+         .padding(.top, 4)
+-        .page("Signing")
++        .page("签名")
+         .sensoryFeedback(.success, trigger: status.ready) { _, new in new }
+         .onAppear {
+             status = SigningIdentityStatus.current()
+@@ -323,7 +323,7 @@ struct SigningIdentityPage: View {
+ 
+     private var zeus: Popup {
+         Popup(
+-            icon: "zeus", title: "Get it from Zeus", text: "",
++            icon: "zeus", title: "从 Zeus 获取", text: "",
+             steps: [
+                 "Open Zeus and tap Certificate",
+                 "Tap Export Certificate and copy the password it shows",
+@@ -331,7 +331,7 @@ struct SigningIdentityPage: View {
+             ],
+             choices: [
+                 .init(title: "Open Zeus", icon: "open") { openZeus() },
+-                .init(title: "Pick the file", icon: "folder", look: .second) { sheet = .add }
++                .init(title: "选文件", icon: "folder", look: .second) { sheet = .add }
+             ]
+         )
+     }
+@@ -348,8 +348,8 @@ struct SigningIdentityPage: View {
+         var popup = Popup.problem(problem.title, problem.text)
+         // Picking the file is always the way around it.
+         if case .notInstalled = problem {
+-            popup.choices = [.init(title: "Pick the file", icon: "folder") { sheet = .add }]
+-            popup.cancel = "Close"
++            popup.choices = [.init(title: "选文件", icon: "folder") { sheet = .add }]
++            popup.cancel = "关闭"
+         }
+         show(popup)
+     }
+diff --git a/Freeside/Screens/SourcesView.swift b/Freeside/Screens/SourcesView.swift
+index bfd4a31..e8d96cb 100644
+--- a/Freeside/Screens/SourcesView.swift
++++ b/Freeside/Screens/SourcesView.swift
+@@ -19,10 +19,10 @@ struct SourcesView: View {
+     var body: some View {
+         Group {
+             if library.sources.isEmpty {
+-                EmptyView().page("Sources", isTab: true).overlay {
++                EmptyView().page("源", isTab: true).overlay {
+                     Nothing(
+                         icon: "sources", title: "No sources yet", text: "A source is a list of apps you can install right from here",
+-                        button: ("Add a source", { show(.addSource) })
++                        button: ("添加源", { show(.addSource) })
+                     )
+                 }
+             } else {
+@@ -31,10 +31,10 @@ struct SourcesView: View {
+                     if search.isEmpty { sources } else { results }
+                 }
+                     .padding(.top, 8)
+-                    .page("Sources", isTab: true)
++                    .page("源", isTab: true)
+                     .overlay {
+                         if !search.isEmpty, found.isEmpty {
+-                            Nothing(icon: "search", title: "Nothing found", text: "Try another name or add a source that has it")
++                            Nothing(icon: "search", title: "没找到", text: "Try another name or add a source that has it")
+                         }
+                     }
+                     .refreshable {
+@@ -47,7 +47,7 @@ struct SourcesView: View {
+         }
+         .toolbar {
+             ToolbarItem(placement: .topBarTrailing) {
+-                Button { show(.addSource) } label: { Icon("plus") }.accessibilityLabel("Add a source")
++                Button { show(.addSource) } label: { Icon("plus") }.accessibilityLabel("添加源")
+             }
+         }
+         .popup($popup)
+@@ -77,7 +77,7 @@ struct SourcesView: View {
+             VStack(spacing: 0) {
+                 ForEach(library.sources) { source in
+                     let state = library.state(of: source)
+-                    SwipeCard(id: source.address, open: $open, actionTitle: "Remove", radius: 18) {
++                    SwipeCard(id: source.address, open: $open, actionTitle: "移除", radius: 18) {
+                         withAnimation(Motion.glide) { library.remove(source) }
+                     } content: {
+                     NavigationLink(value: source) {
+@@ -100,10 +100,10 @@ struct SourcesView: View {
+                     }
+                     .padding(.trailing, open == source.address ? 6 : 0)
+                     .contextMenu {
+-                        Button { UIPasteboard.general.string = source.address } label: { Label("Copy link", image: "Icons/copy") }
++                        Button { UIPasteboard.general.string = source.address } label: { Label("复制链接", image: "Icons/copy") }
+                         Button(role: .destructive) {
+                             popup = .remove(source) { withAnimation(Motion.glide) { library.remove(source) } }
+-                        } label: { Label("Remove", image: "Icons/trash") }
++                        } label: { Label("移除", image: "Icons/trash") }
+                     }
+                 }
+             }
+@@ -113,7 +113,7 @@ struct SourcesView: View {
+ 
+             if !latest.isEmpty {
+                 VStack(alignment: .leading, spacing: 4) {
+-                    Text("Latest updates").font(.title3.weight(.semibold)).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
++                    Text("最新更新").font(.title3.weight(.semibold)).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                     ForEach(latest) { SourceAppRow(app: $0) }
+                 }
+             }
+@@ -140,9 +140,9 @@ struct SourceAppRow: View {
+             }
+             .buttonStyle(Pressable())
+             if library.isInstalled(app) {
+-                Text("Installed").style(.line, Palette.faint).padding(.trailing, 6)
++                Text("已安装").style(.line, Palette.faint).padding(.trailing, 6)
+             } else {
+-                Pill(title: "Install") { show(.run(AppItem(app), .install)) }
++                Pill(title: "安装") { show(.run(AppItem(app), .install)) }
+             }
+         }
+     }
+@@ -169,7 +169,7 @@ private struct SourcePage: View {
+                     }
+                     if let about = source.about, !about.isEmpty { LongText(text: about) }
+                     if source.apps.isEmpty, source.readAt != .distantPast {
+-                        Nothing(icon: "apps", title: "No apps in here", text: "This source is empty right now").padding(.top, 120)
++                        Nothing(icon: "apps", title: "这里没有应用", text: "此源现在是空的").padding(.top, 120)
+                     }
+                     LazyVStack(spacing: 4) {
+                         ForEach(Array(source.apps.enumerated()), id: \.offset) { SourceAppRow(app: $0.element) }
+@@ -187,7 +187,7 @@ private struct SourcePage: View {
+                             dismiss()
+                             library.remove(source)
+                         }
+-                    } label: { Icon("trash") }.accessibilityLabel("Remove source")
++                    } label: { Icon("trash") }.accessibilityLabel("移除源")
+                 }
+             }
+             .popup($popup)
+diff --git a/Freeside/Screens/TakenID.swift b/Freeside/Screens/TakenID.swift
+index e907cf7..1d822ad 100644
+--- a/Freeside/Screens/TakenID.swift
++++ b/Freeside/Screens/TakenID.swift
+@@ -48,11 +48,11 @@ struct TakenID: View {
+             VStack(spacing: 4) {
+                 Pill(title: isSameApp ? "Update \(name)" : "Replace \(name)", icon: "update", wide: true, loud: true, action: replace)
+                 Group {
+-                    if let openOptions { Pill(title: "Install options", icon: "options", wide: true, action: openOptions) }
++                    if let openOptions { Pill(title: "安装选项", icon: "options", wide: true, action: openOptions) }
+                     else { Pill(title: "Keep both", icon: "copy", wide: true, action: addSecond) }
+                 }
+                 .padding(.top, 4)
+-                QuietButton(title: openOptions == nil ? "Cancel" : "Later", action: cancel)
++                QuietButton(title: openOptions == nil ? "取消" : "稍后", action: cancel)
+             }
+         }
+     }
+diff --git a/Freeside/Screens/TweaksPage.swift b/Freeside/Screens/TweaksPage.swift
+index e69d52d..8e43e36 100644
+--- a/Freeside/Screens/TweaksPage.swift
++++ b/Freeside/Screens/TweaksPage.swift
+@@ -17,35 +17,35 @@ struct TweaksPage: View {
+     var body: some View {
+         VStack(alignment: .leading, spacing: 14) {
+             if !tweaks.isEmpty {
+-                Text("Tweaks change how an app works. Add one to an app and it goes in when you install it").style(.line, Palette.quiet)
++                Text("插件会改变应用的运行方式。加到应用上，安装时就会注入").style(.line, Palette.quiet)
+                     .fixedSize(horizontal: false, vertical: true)
+                     .padding(.horizontal, 18)
+                 LazyVStack(spacing: 10) {
+                     ForEach(tweaks, id: \.self) { tweak in
+-                        SwipeCard(id: tweak, open: $open, actionTitle: "Delete") { delete(tweak) } content: { card(tweak) }
++                        SwipeCard(id: tweak, open: $open, actionTitle: "删除") { delete(tweak) } content: { card(tweak) }
+                             .contextMenu {
+-                                Button { chosen = tweak } label: { Label("Add to app", image: "Icons/plus") }
+-                                Button(role: .destructive) { delete(tweak) } label: { Label("Delete", image: "Icons/trash") }
++                                Button { chosen = tweak } label: { Label("加到应用", image: "Icons/plus") }
++                                Button(role: .destructive) { delete(tweak) } label: { Label("删除", image: "Icons/trash") }
+                             }
+                     }
+                 }
+             }
+         }
+         .padding(.top, 8)
+-        .page("Tweaks")
++        .page("插件")
+         .onScrollPhaseChange { _, new in if new == .interacting { open = nil } }
+         .navigationDestination(item: $chosen) { TweakTargets(tweak: $0) }
+         .overlay {
+             if tweaks.isEmpty {
+-                Nothing(icon: "tweak", title: "No tweaks yet", text: "Add .dylib or .deb files here and put them into your apps",
+-                        button: ("Add tweaks", { isPicking = true }))
++                Nothing(icon: "tweak", title: "还没有插件", text: "在这里添加 .dylib 或 .deb 文件，再放进你的应用",
++                        button: ("添加插件", { isPicking = true }))
+             }
+         }
+         .undoBar(gone) { gone = nil }
+         .toolbar {
+             if !tweaks.isEmpty {
+                 ToolbarItem(placement: .topBarTrailing) {
+-                    Button { isPicking = true } label: { Icon("plus") }.accessibilityLabel("Add tweaks")
++                    Button { isPicking = true } label: { Icon("plus") }.accessibilityLabel("添加插件")
+                 }
+             }
+         }
+@@ -71,7 +71,7 @@ struct TweaksPage: View {
+             .accessibilityElement(children: .combine)
+             HStack(spacing: 14) {
+                 // The pictures already say that it is about apps, and a long file name needs the room.
+-                Pill(title: users.isEmpty ? "Add to app" : "Add") { chosen = tweak }
++                Pill(title: users.isEmpty ? "加到应用" : "Add") { chosen = tweak }
+                     .accessibilityLabel("Add \(tweak) to an app")
+                 if textSize.isAccessibilitySize { pile(users, tweak) }
+             }
+@@ -146,20 +146,20 @@ private struct TweakTargets: View {
+                 Text("Pick the app that gets \(tweak)").style(.line, Palette.quiet)
+                     .fixedSize(horizontal: false, vertical: true)
+                     .padding(.horizontal, 18)
+-                if all.count > 7 { SearchBar(prompt: "Search your apps", text: $search) }
+-                part("Installed", apps.filter(\.isInstalled))
+-                part("Not installed", apps.filter { !$0.isInstalled })
++                if all.count > 7 { SearchBar(prompt: "搜索你的应用", text: $search) }
++                part("已安装", apps.filter(\.isInstalled))
++                part("未安装", apps.filter { !$0.isInstalled })
+             }
+         }
+         .padding(.top, 8)
+-        .page("Add to app")
++        .page("加到应用")
+         .scrollDismissesKeyboard(.immediately)
+         .overlay {
+             if all.isEmpty {
+-                Nothing(icon: "apps", title: "No apps yet", text: "Add an IPA first and then you can put tweaks into it",
+-                        button: ("Add an IPA", { show(.file) }))
++                Nothing(icon: "apps", title: "还没有应用", text: "先添加 IPA，才能往里放插件",
++                        button: ("添加 IPA", { show(.file) }))
+             } else if apps.isEmpty {
+-                Nothing(icon: "search", title: "Nothing found", text: "Try another name or bundle ID")
++                Nothing(icon: "search", title: "没找到", text: "换个名字或 Bundle ID")
+             }
+         }
+         .navigationDestination(item: $chosen) { app in
+@@ -179,7 +179,7 @@ private struct TweakTargets: View {
+                                 Artwork(art: app.shownArt, name: app.shownName, size: 40)
+                                 VStack(alignment: .leading, spacing: 1) {
+                                     Text(app.shownName).style(.row).lineLimit(1)
+-                                    Text(hasIt ? "Already has it" : app.shownBundle).style(.line, Palette.quiet).lineLimit(1).truncationMode(.middle)
++                                    Text(hasIt ? "已有" : app.shownBundle).style(.line, Palette.quiet).lineLimit(1).truncationMode(.middle)
+                                 }
+                                 Spacer(minLength: 8)
+                                 if hasIt { Icon("check", size: 20).foregroundStyle(Palette.good) } else { Chevron() }
+diff --git a/Freeside/Screens/UpdateSheet.swift b/Freeside/Screens/UpdateSheet.swift
+index ba2f55d..09a9fd5 100644
+--- a/Freeside/Screens/UpdateSheet.swift
++++ b/Freeside/Screens/UpdateSheet.swift
+@@ -17,7 +17,7 @@ struct UpdateSheet: View {
+                         openURL(updates.releaseURL)
+                         dismiss()
+                     }
+-                    QuietButton(title: "Later") { dismiss() }
++                    QuietButton(title: "稍后") { dismiss() }
+                 }
+             }
+         }
+diff --git a/Freeside/Screens/VerifySheet.swift b/Freeside/Screens/VerifySheet.swift
+index ddf2399..ac66839 100644
+--- a/Freeside/Screens/VerifySheet.swift
++++ b/Freeside/Screens/VerifySheet.swift
+@@ -19,17 +19,17 @@ struct AccessRun: View {
+         RunView(plan: RunPlan(
+             command: "start",
+             steps: [
+-                .init(title: "Checking device", icon: "phone"),
+-                .init(title: "Starting service", icon: "access"),
+-                .init(title: "Applying settings", icon: "options")
++                .init(title: "正在检查设备", icon: "phone"),
++                .init(title: "正在启动服务", icon: "access"),
++                .init(title: "正在应用设置", icon: "options")
+             ],
+-            finish: "Ready",
++            finish: "就绪",
+             weakStep: 2,
+-            running: "Preparing your iPhone",
+-            line: "This can take a few minutes",
++            running: "正在准备 iPhone",
++            line: "这可能要几分钟",
+             hint: waiting.map { "\($0) right after that" },
+-            done: "Your iPhone is ready",
+-            doneLine: "This lasts until you restart it",
++            done: "你的 iPhone 已就绪",
++            doneLine: "重启后需重新启动",
+             failed: "Device access couldn't start",
+             next: waiting.map { "\($0) now" },
+             operation: { progress in
+@@ -54,7 +54,7 @@ struct AccessRun: View {
+                 device.verification = .ready
+                 device.compatibility = .ready
+                 device.profile = device.expiryNeedsReboot ? .needsRestart : .ready
+-                device.lastVerified = "Just now"
++                device.lastVerified = "刚刚"
+             case .next:
+                 then?()
+             case .restarting:
+diff --git a/Freeside/Sources/Source.swift b/Freeside/Sources/Source.swift
+index 47ca4e6..c323312 100644
+--- a/Freeside/Sources/Source.swift
++++ b/Freeside/Sources/Source.swift
+@@ -12,7 +12,7 @@ struct Source: Identifiable, Hashable, Codable {
+     var readAt: Date
+ 
+     var id: String { address }
+-    var count: String { apps.count == 1 ? "1 app" : "\(apps.count) apps" }
++    var count: String { apps.count == 1 ? "1 个应用" : "\(apps.count) apps" }
+ }
+ 
+ struct SourceApp: Identifiable, Hashable, Codable {
+@@ -56,12 +56,12 @@ enum SourceError: LocalizedError {
+ 
+     var errorDescription: String? {
+         switch self {
+-        case .address: "Use a link that starts with https"
+-        case .offline: "You're offline so check your internet first"
+-        case .silent: "This source isn't answering so try again later"
+-        case .missing: "There's nothing at this link so check it for typos"
+-        case .notASource: "This link opens but it isn't a source"
+-        case .known: "You already have this source"
++        case .address: "用 https 开头的链接"
++        case .offline: "你离线了，先检查网络"
++        case .silent: "此源无响应，稍后再试"
++        case .missing: "此链接没有内容，检查是否打错"
++        case .notASource: "此链接能打开，但不是源"
++        case .known: "你已经有这个源了"
+         }
+     }
+ }
+diff --git a/Freeside/Sources/SourceLibrary.swift b/Freeside/Sources/SourceLibrary.swift
+index bd58981..18e7477 100644
+--- a/Freeside/Sources/SourceLibrary.swift
++++ b/Freeside/Sources/SourceLibrary.swift
+@@ -58,7 +58,7 @@ final class SourceLibrary {
+     /// The line under a source's name.
+     func state(of source: Source) -> (text: String, isGood: Bool) {
+         let isNew = source.readAt == .distantPast
+-        if silent.contains(source.address) { return (isNew ? "Couldn't load so pull down to try again" : "Not answering so this may be old", false) }
++        if silent.contains(source.address) { return (isNew ? "加载失败，下拉重试" : "无响应，内容可能已旧", false) }
+         return (isNew ? "Loading" : source.count, true)
+     }
+ 
+diff --git a/Freeside/Sources/Starters.swift b/Freeside/Sources/Starters.swift
+index a88ba2d..12a22a4 100644
+--- a/Freeside/Sources/Starters.swift
++++ b/Freeside/Sources/Starters.swift
+@@ -16,13 +16,13 @@ struct Starter: Identifiable {
+ 
+     static let all = [
+         Starter(name: "AltStore", line: "Delta and Clip", address: "https://apps.altstore.io"),
+-        Starter(name: "SideStore Team Picks", line: "Emulators and tools", address: "https://community-apps.sidestore.io/sidecommunity.json"),
+-        Starter(name: "UTM Repository", line: "Windows and Linux on your iPhone", address: "https://alt.getutm.app"),
+-        Starter(name: "Provenance Emulator", line: "Classic consoles in one app", address: "https://provenance-emu.com/apps.json"),
+-        Starter(name: "OatmealDome's AltStore Source", line: "GameCube and Wii games", address: "https://altstore.oatmealdome.me"),
++        Starter(name: "SideStore Team Picks", line: "模拟器与工具", address: "https://community-apps.sidestore.io/sidecommunity.json"),
++        Starter(name: "UTM Repository", line: "在 iPhone 上跑 Windows 与 Linux", address: "https://alt.getutm.app"),
++        Starter(name: "Provenance Emulator", line: "一个 App 玩经典主机", address: "https://provenance-emu.com/apps.json"),
++        Starter(name: "OatmealDome's AltStore Source", line: "GameCube 与 Wii 游戏", address: "https://altstore.oatmealdome.me"),
+         Starter(name: "crystall1ne.dev", line: "Minecraft Java Edition", address: "https://alt.crystall1ne.dev", isIncluded: false),
+-        Starter(name: "iTorrent Source", line: "A torrent app", address: "https://xitrix.github.io/iTorrent/AltStore.json", isIncluded: false),
+-        Starter(name: "iSH", line: "A Linux shell", address: "https://ish.app/altstore.json", isIncluded: false)
++        Starter(name: "iTorrent Source", line: "种子下载应用", address: "https://xitrix.github.io/iTorrent/AltStore.json", isIncluded: false),
++        Starter(name: "iSH", line: "Linux 终端", address: "https://ish.app/altstore.json", isIncluded: false)
+     ]
+ 
+     /// Stands in until it was read for the first time.
